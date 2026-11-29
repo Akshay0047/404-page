@@ -333,6 +333,110 @@ html.signals-paused .bar-signal {
   text-transform: uppercase;
 }
 
+.freq.is-warm {
+  color: var(--ink);
+}
+
+.freq.is-hot {
+  color: var(--phosphor);
+}
+
+.hunt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.hunt-field {
+  position: relative;
+  min-height: 9.5rem;
+  touch-action: none;
+  border-top: 1px solid var(--ink-dim);
+  cursor: crosshair;
+}
+
+.hidden-mark {
+  position: absolute;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  color: transparent;
+}
+
+.hidden-mark.is-hot {
+  border: 1px solid var(--phosphor);
+  border-radius: 50%;
+}
+
+.glyph {
+  position: absolute;
+  z-index: 1;
+  color: var(--muted);
+  font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.glyph.is-clean {
+  color: var(--phosphor);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.scan input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.tune {
+  display: inline-flex;
+  min-height: 44px;
+  width: fit-content;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.tune:hover:not(:disabled) {
+  color: var(--muted);
+}
+
+.tune:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
 .headline {
   max-width: 22ch;
   font-size: clamp(1.5rem, 3vw, 2.15rem);
@@ -443,7 +547,8 @@ html.signals-paused .bar-signal {
     padding: 1.15rem 1.15rem 1.75rem;
   }
 
-  .enable {
+  .enable,
+  .tune {
     width: 100%;
   }
 }

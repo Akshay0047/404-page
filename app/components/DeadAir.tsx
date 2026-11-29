@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
+import { Hunt } from "./Hunt";
 import { TowerMark } from "./TowerMark";
 
 const CLIMB_MS = 1600;
@@ -144,10 +145,6 @@ export function DeadAir() {
           <TowerMark className="tower" />
         </div>
         <div className="panel-body">
-          <p className="freq">
-            00.0
-            <span>MHz · carrier silent</span>
-          </p>
           <h1 id="dead-air-title" className="headline">
             Nothing is broadcasting at {pathLabel}.
           </h1>
@@ -155,6 +152,7 @@ export function DeadAir() {
             That address went off air at 04:04 and has not come back. The page
             you wanted is gone, or was never here.
           </p>
+          <Hunt active={showPanel} />
           <button
             className="enable"
             type="button"
