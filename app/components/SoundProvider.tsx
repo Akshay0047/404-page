@@ -12,6 +12,8 @@ type SoundApi = {
   hold: () => void;
   setTune: (mhz: number | null) => void;
   setIdle: (level: number) => void;
+  waveform: () => AnalyserNode | null;
+  clack: () => void;
 };
 
 const SoundContext = createContext<SoundApi | null>(null);
@@ -24,9 +26,9 @@ export function useSound(): SoundApi {
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const audio = useRef<ReceiverAudio | null>(null);
-  const mutedRef = useRef(false);
+  const mutedRef = useRef(true);
   const [live, setLive] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     const bus = new ReceiverAudio();
@@ -79,21 +81,20 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     audio.current?.setIdle(level);
   }, []);
 
+  const waveform = useCallback(() => audio.current?.waveform() ?? null, []);
+
+  const clack = useCallback(() => {
+    audio.current?.clack();
+  }, []);
+
   const api = useMemo(
-    () => ({ live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle }),
-    [live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle],
+    () => ({ live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle, waveform, clack }),
+    [live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle, waveform, clack],
   );
 
   return (
     <SoundContext.Provider value={api}>
       {children}
-      {live ? (
-        <div className="sound-dock">
-          <button className="mute" type="button" aria-pressed={muted} onClick={toggleMute}>
-            {muted ? "Unmute" : "Mute"}
-          </button>
-        </div>
-      ) : null}
     </SoundContext.Provider>
   );
 }

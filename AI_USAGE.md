@@ -5,7 +5,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 ## AI tools used
 | Tool | What it was used for |
 | --- | --- |
-| Cursor (AI agent) | Phases 1–5 (routing, loader, hunt, audio, dial), the cursor ring, the single-lattice gate (masks, morph, spring physics), the receiver mix, the dial hold, the 15-second page tear, and the ink selection color |
+| Cursor (AI agent) | Phases 1–5, the lattice gate, the dial hold, the 15-second tear, the ink selection, and the receiver chassis (fogged glass, meters, socket). The glass mist, wipe, and rain drips are inspired by a condensation effect on another site. The drawing is original canvas code: no WebGL, no photographs, and no copied shader. |
 | Claude (claude.ai) | Planning, tooling setup, brainstorming and reviewing ideas |
 | Agent skills: Taste Skill, antislop, web-design-guidelines, Playwright CLI | Design guidance, copy/UI filtering, accessibility and browser checks |
 

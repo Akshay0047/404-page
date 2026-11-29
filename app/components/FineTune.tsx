@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { FRAGMENTS, type Station } from "../lib/station";
 import {
   DETENT,
@@ -13,12 +13,63 @@ import {
   dialAngle,
   dialStart,
   isLocked,
-  letterCount,
-  resolveText,
   snapMhz,
 } from "../lib/tune";
 
 const TICKS = 25;
+const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789#%*+/";
+const RESOLVE_MS = 1320;
+
+function useQuiet() {
+  const reduced = useReducedMotion();
+  const [calm, setCalm] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setCalm(document.documentElement.dataset.calm === "1");
+    sync();
+    window.addEventListener("deadair-calm", sync);
+    return () => window.removeEventListener("deadair-calm", sync);
+  }, []);
+
+  return Boolean(reduced) || calm;
+}
+
+function ResolveLine({ text }: { text: string }) {
+  const quiet = useQuiet();
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (quiet) return;
+    const start = performance.now();
+    let timer = 0;
+    const tick = () => {
+      const next = performance.now() - start;
+      setElapsed(next);
+      if (next < RESOLVE_MS) timer = window.setTimeout(tick, 42);
+    };
+    timer = window.setTimeout(tick, 42);
+    return () => window.clearTimeout(timer);
+  }, [quiet, text]);
+
+  if (quiet || elapsed >= RESOLVE_MS) return text;
+
+  return (
+    <span className={elapsed < 460 ? "resolve is-torn" : "resolve"} data-resolve="live">
+      {[...text].map((char, index) => {
+        if (char === " ") return <span key={index}> </span>;
+        const lockAt = 70 + (index / text.length) * 860 + ((index * 47) % 150);
+        const relapse = (index * 13) % 9 === 0 && elapsed > lockAt && elapsed < lockAt + 170;
+        const set = elapsed >= lockAt && !relapse;
+        const glyph = set ? char : GLYPHS[(Math.floor(elapsed / 42) + index * 5) % GLYPHS.length];
+        return (
+          <span key={index} className={set ? "glyph is-set" : "glyph"}>
+            {glyph}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 export function FineTune({
   station,
@@ -31,40 +82,45 @@ export function FineTune({
   onMhz: (mhz: number) => void;
   onSettle: () => void;
 }) {
-  const reducedMotion = useReducedMotion();
   const fragment = FRAGMENTS[station.fragmentIndex] ?? FRAGMENTS[0];
-  const total = letterCount(fragment);
   const knobRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ angle: number; mhz: number } | null>(null);
   const heard = useRef(forceLock);
   const [mhz, setMhz] = useState(() => (forceLock ? LOCK_MHZ : dialStart(station.x)));
-  const [settled, setSettled] = useState(() => (forceLock ? total : 0));
   const [down, setDown] = useState(false);
   const [over, setOver] = useState(false);
   const [keyed, setKeyed] = useState(false);
   const [pointered, setPointered] = useState(false);
   const [released, setReleased] = useState(forceLock);
+  const [visible, setVisible] = useState(forceLock);
 
   const locked = isLocked(mhz);
   const engaged = down || over || (keyed && !pointered);
-  const done = released && settled >= total;
-  const shown = released ? resolveText(fragment, settled) : "";
   const gap = beatHz(mhz) * 7;
 
   useEffect(() => {
     if (!forceLock) return;
     heard.current = true;
     setMhz(LOCK_MHZ);
-    setSettled(total);
-  }, [forceLock, total]);
-
-  useEffect(() => {
-    if (forceLock) setReleased(true);
   }, [forceLock]);
 
   useEffect(() => {
-    if (locked && !engaged) setReleased(true);
-  }, [locked, engaged]);
+    if (forceLock || locked) {
+      const id = window.setTimeout(() => setVisible(true), forceLock ? 0 : 60);
+      return () => window.clearTimeout(id);
+    }
+    setVisible(false);
+  }, [forceLock, locked]);
+
+  useEffect(() => {
+    if (forceLock) {
+      setReleased(true);
+      return;
+    }
+    if (released || !locked || engaged) return;
+    const id = window.setTimeout(() => setReleased(true), 200);
+    return () => window.clearTimeout(id);
+  }, [forceLock, released, locked, engaged]);
 
   useEffect(() => {
     if (!heard.current) return;
@@ -76,21 +132,6 @@ export function FineTune({
     if (!released) return;
     onSettle();
   }, [released, onSettle]);
-
-  useEffect(() => {
-    if (!released || forceLock) return;
-    if (reducedMotion !== false) {
-      if (reducedMotion === true) setSettled(total);
-      return;
-    }
-    let count = 0;
-    const id = window.setInterval(() => {
-      count += 1;
-      setSettled(count);
-      if (count >= total) window.clearInterval(id);
-    }, 45);
-    return () => window.clearInterval(id);
-  }, [released, forceLock, reducedMotion, total]);
 
   function step(steps: number) {
     if (released) return;
@@ -209,27 +250,11 @@ export function FineTune({
           <i style={{ transform: `translateX(${gap}px)` }} />
         </div>
         <p className="beat-label">{locked ? "Beat 0" : `Beat ${beatHz(mhz).toFixed(1)}`}</p>
-        <p className="dial-help dial-slot">
-          <span className="dial-sizer">Turn to 40.4. The two tones agree when the beat stops.</span>
-          <span>
-            {released
-              ? "Locked at 40.4."
-              : "Turn to 40.4. The two tones agree when the beat stops."}
-          </span>
-        </p>
-        {released ? (
-          <button className="tune is-held" type="button" tabIndex={-1} aria-hidden="true">
-            Lock 40.4
-          </button>
-        ) : (
-          <button className="tune" type="button" onClick={() => { heard.current = true; setMhz(LOCK_MHZ); }}>
-            Lock 40.4
-          </button>
-        )}
+        <p className="dial-help">Fix the tower to the right frequency.</p>
         <div className="dial-after">
-          <p className="transmission dial-sizer" aria-hidden="true">{resolveText(fragment, 0)}</p>
-          <p className={done ? "transmission" : "transmission is-resolving"} aria-hidden={!released}>
-            {shown}
+          <p className="transmission dial-sizer" aria-hidden="true">{fragment}</p>
+          <p className={visible ? "transmission is-live" : "transmission is-resolving"} aria-hidden="true">
+            {visible ? <ResolveLine text={fragment} /> : null}
           </p>
         </div>
         <div className="dial-after">
@@ -237,9 +262,9 @@ export function FineTune({
             <p>That was the last thing on this frequency.</p>
             <span className="home-button">Back to the main broadcast</span>
           </div>
-          {done ? (
+          {visible ? (
             <div className="final">
-              <p>That was the last thing on this frequency.</p>
+              <p className="is-arriving">That was the last thing on this frequency.</p>
               <Link className="home-button" href="/">
                 Back to the main broadcast
               </Link>
@@ -247,7 +272,7 @@ export function FineTune({
           ) : null}
         </div>
         <p className="sr-only" aria-live="polite">
-          {done ? `Locked at 40.4 megahertz. ${fragment}` : ""}
+          {visible ? `Locked at 40.4 megahertz. ${fragment}` : ""}
         </p>
       </div>
     </div>

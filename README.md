@@ -35,7 +35,7 @@ Expect `200` for `/` and `404` for missing routes (document request, not a redir
 
 - Custom page: [`app/not-found.tsx`](./app/not-found.tsx) — Next.js serves it for unmatched routes with a real **404** status.
 - No wildcard `[...slug]` routes, no middleware redirects to a `/404` page, no client-only fake 404s.
-- Home: [`app/page.tsx`](./app/page.tsx) at `/`.
+- The fogged glass over the frequency is original canvas drawing. The creeping mist, the wipe, and the rain drips are inspired by a condensation effect on another site. No code, photographs, or shaders were copied from it.
 
 ## Project docs
 

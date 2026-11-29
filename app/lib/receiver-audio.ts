@@ -50,6 +50,7 @@ export class ReceiverAudio {
   private tuneCarrier: OscillatorNode | null = null;
   private tuneCarrierGain: GainNode | null = null;
   private tuneRefGain: GainNode | null = null;
+  private scope: AnalyserNode | null = null;
 
   private readonly onVis = () => {
     if (!this.ctx || !this.running) return;
@@ -138,7 +139,37 @@ export class ReceiverAudio {
     }
     void this.ctx?.close();
     this.ctx = null;
+    this.scope = null;
     this.running = false;
+  }
+
+  waveform(): AnalyserNode | null {
+    if (!this.ctx || !this.master) return null;
+    if (this.scope) return this.scope;
+    const node = this.ctx.createAnalyser();
+    node.fftSize = 256;
+    node.smoothingTimeConstant = 0.72;
+    this.master.connect(node);
+    this.scope = node;
+    return node;
+  }
+
+  clack(): void {
+    if (!this.running || this.muted || this.calm || !this.ctx || !this.panner) return;
+    if (this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.05);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+    osc.connect(gain);
+    gain.connect(this.panner);
+    osc.start(now);
+    osc.stop(now + 0.08);
   }
 
   private build(): void {

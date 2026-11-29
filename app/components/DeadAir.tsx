@@ -7,7 +7,6 @@ import { useReducedMotion } from "framer-motion";
 import { type Station } from "../lib/station";
 import { IDLE_LINES, suggestRoute } from "../lib/tune";
 import { useSound } from "./SoundProvider";
-import { FineTune } from "./FineTune";
 import { Hunt } from "./Hunt";
 import { MatrixGate } from "./MatrixGate";
 import { TowerMark } from "./TowerMark";
@@ -114,12 +113,29 @@ function ReceiverCopy({
     return Math.min(lengths[index], Math.max(0, count - start));
   };
   const linkShown = sliceText(route.name, take(4));
+  const wonderDone = take(2) >= lengths[2];
+  const { live, muted, enable, toggleMute } = useSound();
+
+  function turnSounds() {
+    if (!live) enable();
+    toggleMute();
+  }
 
   return (
     <>
       <TypedBlock as="h1" id="dead-air-title" className="headline" text={headline} count={take(0)} />
       <TypedBlock className="explain" text={explain} count={take(1)} />
       <TypedBlock className="sound-wonder" text={wonder} count={take(2)} />
+      {wonderDone ? (
+        <button
+          className={muted ? "sound-on is-waiting" : "sound-on"}
+          type="button"
+          aria-pressed={!muted}
+          onClick={turnSounds}
+        >
+          {muted ? "Turn sounds on" : "Turn sounds off"}
+        </button>
+      ) : null}
       <p className="did-you-mean">
         <span aria-hidden="true">{sliceText(before, take(3))}</span>
         {take(4) > 0 ? <Link href={route.href}>{linkShown}</Link> : null}
@@ -151,7 +167,7 @@ export function DeadAir() {
   const acted = useRef(0);
   const counterRef = useRef<HTMLParagraphElement>(null);
   const ready = phase === "ready";
-  const { live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle: setIdleGain } = useSound();
+  const { live, muted, enable, setHunt, hold, setTune, setIdle: setIdleGain } = useSound();
 
   const onSweep = useCallback((proximity: number, x: number) => {
     setHunt(proximity, x);
@@ -424,22 +440,22 @@ export function DeadAir() {
         <div className="panel-body">
           <ReceiverCopy pathLabel={pathLabel} active={deskSeen} reduced={reducedMotion === true} />
           {idle > 0 ? <p className="idle-line">{IDLE_LINES[idle]}</p> : null}
-          <Hunt active={ready && live && deskOn} onSweep={onSweep} onReveal={onReveal} onSkip={onSkip} />
-          {found ? <FineTune station={found} forceLock={forceLock} onMhz={onMhz} onSettle={hold} /> : null}
+          <Hunt
+            active={ready && live && deskOn}
+            onSweep={onSweep}
+            onReveal={onReveal}
+            onSkip={onSkip}
+            found={found}
+            forceLock={forceLock}
+            onMhz={onMhz}
+            onSettle={hold}
+          />
           <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
             {live ? null : (
               <button className="enable" type="button" onClick={enable}>
                 Enable receiver
               </button>
             )}
-            <button
-              className="mute"
-              type="button"
-              aria-pressed={muted}
-              onClick={toggleMute}
-            >
-              {muted ? "Unmute" : "Mute"}
-            </button>
           </div>
           {live ? (
             <p className="enable-note">
