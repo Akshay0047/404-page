@@ -54,6 +54,59 @@ html.is-glitching .page-glitch {
   animation: page-glitch 640ms steps(4, end) forwards;
 }
 
+html.is-glitching.is-main .page-glitch {
+  animation-duration: 920ms;
+}
+
+html.is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label):not(.sr-only):not(.hidden-mark):not(.dial-sizer) {
+  animation: text-fall 1s linear both;
+  transform-origin: 15% 40%;
+}
+
+html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n) {
+  --spin: -12deg;
+  --drop: 26px;
+  --slide: -12px;
+}
+
+html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n + 1) {
+  --spin: 8deg;
+  --drop: 16px;
+  --slide: 8px;
+}
+
+html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n + 2) {
+  --spin: -6deg;
+  --drop: 38px;
+  --slide: 16px;
+}
+
+html.is-broken .is-shard {
+  clip-path: inset(0 0 48% 0);
+}
+
+.glitch-shard {
+  position: fixed;
+  z-index: 22;
+  margin: 0;
+  pointer-events: none;
+  overflow: hidden;
+  clip-path: inset(52% 0 0 0);
+  animation: shard-fall 1s linear both;
+}
+
+@keyframes text-fall {
+  to {
+    transform: translate(var(--slide, 4px), var(--drop, 22px)) rotate(var(--spin, -8deg));
+  }
+}
+
+@keyframes shard-fall {
+  to {
+    transform: translate(14px, 40px) rotate(var(--spin, 9deg));
+  }
+}
+
 @keyframes page-glitch {
   0% {
     opacity: 1;
@@ -245,11 +298,25 @@ html.signals-paused .bar-signal {
   .sound-on.is-waiting {
     animation: none;
   }
+
+  .glitch-shard,
+  html.is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label) {
+    animation: none;
+    transform: none;
+    clip-path: none;
+  }
 }
 
 html[data-calm="1"] .page-glitch,
-html[data-calm="1"] .sound-on.is-waiting {
+html[data-calm="1"] .sound-on.is-waiting,
+html[data-calm="1"] .glitch-shard,
+html[data-calm="1"].is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label) {
   animation: none;
+  transform: none;
+  clip-path: none;
+}
+
+html[data-calm="1"] .page-glitch {
   opacity: 0;
 }
 
@@ -1175,6 +1242,7 @@ html[data-idle="3"] .headline {
 
 .resolve {
   display: inline;
+  white-space: pre-wrap;
 }
 
 .resolve.is-torn {
@@ -1183,6 +1251,8 @@ html[data-idle="3"] .headline {
 
 .glyph {
   display: inline-block;
+  width: 1ch;
+  text-align: center;
   color: var(--ink);
   text-shadow: 0 0 7px color-mix(in srgb, var(--ink) 80%, transparent);
   animation: glyph-static 80ms steps(2) infinite;
@@ -1277,7 +1347,6 @@ html[data-calm="1"] .is-arriving {
 .dial-after > :not(.dial-sizer) {
   position: absolute;
   inset: 0;
-  overflow: hidden;
 }
 
 .dial-sizer {
@@ -1448,7 +1517,7 @@ html[data-calm="1"] .is-arriving {
   position: absolute;
   z-index: 6;
   top: 1.05rem;
-  right: 2.2rem;
+  right: 8.6rem;
   pointer-events: none;
   margin: 0;
   padding: 0.2rem 0.45rem 0.28rem;
@@ -1666,6 +1735,18 @@ html[data-calm="1"] .is-arriving {
 
 .chassis .dial {
   margin-top: 0.65rem;
+  animation: dial-slide 720ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+}
+
+@keyframes dial-slide {
+  from {
+    opacity: 0;
+    transform: translateY(2.6rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .chassis-foot {
@@ -1699,6 +1780,8 @@ html[data-calm="1"] .is-arriving {
 
 @media (prefers-reduced-motion: reduce) {
   .lamp.is-weak,
-  .lamp.is-flash { animation: none; }
-  .loose-wire { transform: none; }
+  .lamp.is-flash,
+  .chassis .dial { animation: none; }
+  .loose-wire,
+  .chassis .dial { transform: none; }
 }

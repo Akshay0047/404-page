@@ -111,6 +111,11 @@ export function Chassis({
   }, [station, forceLock]);
 
   useEffect(() => {
+    if (!revealed) return;
+    rootRef.current?.dispatchEvent(new Event("deadair-clear"));
+  }, [revealed]);
+
+  useEffect(() => {
     const id = window.setInterval(() => {
       const line = `${readRef.current} megahertz. ${signRef.current}`.trim();
       const extra = releasedRef.current && fragment ? ` ${fragment}` : "";
@@ -476,6 +481,7 @@ export function Chassis({
       g.lineWidth = 1;
       g.strokeRect(1, 1, w - 2, h - 2);
       const lockedNow = releasedRef.current || (stationRef.current !== null && isLocked(mhzRef.current));
+      const held = revealedRef.current;
       const warm = bandName.current !== "cold";
       g.strokeStyle = lockedNow ? PHOS : warm ? BONE : INK;
       g.lineWidth = 1.35;
@@ -487,9 +493,9 @@ export function Chassis({
         root.dataset.trace = "off";
         return;
       }
-      const breathe = quiet ? 0.62 : 0.16 + 0.84 * (0.5 + 0.5 * Math.sin(clock * 1.35));
+      const breathe = quiet || held ? 0.62 : 0.16 + 0.84 * (0.5 + 0.5 * Math.sin(clock * 1.35));
       const amp = (lockedNow ? 0.4 : warm ? 0.34 : 0.28) * breathe;
-      if (!quiet) phase += dt * 1.15;
+      if (!quiet && !held) phase += dt * 1.15;
       const cycles = 8;
       for (let i = 0; i < w; i += 1) {
         const t = i / Math.max(1, w - 1);
@@ -590,7 +596,7 @@ export function Chassis({
         if (open / mask.length > smearLevel + 0.045) traceOn = true;
       }
 
-      const holdClear = releasedRef.current && wave >= 1;
+      const holdClear = revealedRef.current || (releasedRef.current && wave >= 1);
       if (!quiet && !holdClear) {
         const loss = 0.13 * dt;
         for (let i = 0; i < mask.length; i += 1) {

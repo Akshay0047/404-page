@@ -40,30 +40,27 @@ function ResolveLine({ text }: { text: string }) {
 
   useEffect(() => {
     if (quiet) return;
+    let frame = 0;
     const start = performance.now();
-    let timer = 0;
-    const tick = () => {
-      const next = performance.now() - start;
-      setElapsed(next);
-      if (next < RESOLVE_MS) timer = window.setTimeout(tick, 42);
+    const tick = (now: number) => {
+      setElapsed(now - start);
+      if (now - start < RESOLVE_MS) frame = requestAnimationFrame(tick);
     };
-    timer = window.setTimeout(tick, 42);
-    return () => window.clearTimeout(timer);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [quiet, text]);
 
-  if (quiet || elapsed >= RESOLVE_MS) return text;
+  if (quiet) return text;
 
   return (
-    <span className={elapsed < 460 ? "resolve is-torn" : "resolve"} data-resolve="live">
+    <span className={elapsed < 460 ? "resolve is-torn" : "resolve"} data-resolve={elapsed < RESOLVE_MS ? "live" : "set"}>
       {[...text].map((char, index) => {
-        if (char === " ") return <span key={index}> </span>;
-        const lockAt = 70 + (index / text.length) * 860 + ((index * 47) % 150);
-        const relapse = (index * 13) % 9 === 0 && elapsed > lockAt && elapsed < lockAt + 170;
-        const set = elapsed >= lockAt && !relapse;
-        const glyph = set ? char : GLYPHS[(Math.floor(elapsed / 42) + index * 5) % GLYPHS.length];
+        const lockAt = 30 + (index / Math.max(1, text.length)) * 1000 + ((index * 47) % 110);
+        const set = char === " " || elapsed >= lockAt;
+        const glyph = set ? char : GLYPHS[(Math.floor(elapsed / 48) + index * 5) % GLYPHS.length];
         return (
           <span key={index} className={set ? "glyph is-set" : "glyph"}>
-            {glyph}
+            {char === " " ? "\u00A0" : glyph}
           </span>
         );
       })}
@@ -105,11 +102,7 @@ export function FineTune({
   }, [forceLock]);
 
   useEffect(() => {
-    if (forceLock || locked) {
-      const id = window.setTimeout(() => setVisible(true), forceLock ? 0 : 60);
-      return () => window.clearTimeout(id);
-    }
-    setVisible(false);
+    setVisible(Boolean(forceLock || locked));
   }, [forceLock, locked]);
 
   useEffect(() => {
