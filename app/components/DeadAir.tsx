@@ -41,6 +41,97 @@ function formatPath(pathname: string) {
   }
 }
 
+function sliceText(text: string, count: number) {
+  return [...text].slice(0, Math.max(0, count)).join("");
+}
+
+function TypedBlock({
+  as: Tag = "p",
+  text,
+  count,
+  className,
+  id,
+}: {
+  as?: "p" | "h1";
+  text: string;
+  count: number;
+  className: string;
+  id?: string;
+}) {
+  return (
+    <Tag className={className} id={id}>
+      <span aria-hidden="true">{sliceText(text, count)}</span>
+      <span className="sr-only">{text}</span>
+    </Tag>
+  );
+}
+
+function ReceiverCopy({
+  pathLabel,
+  active,
+  reduced,
+}: {
+  pathLabel: string;
+  active: boolean;
+  reduced: boolean;
+}) {
+  const headline = `Nothing is broadcasting at ${pathLabel}.`;
+  const explain =
+    "That address went off air at 04:04 and has not come back. The page you wanted is gone, or was never here.";
+  const wonder = "I wonder if the sounds will help you find something here.";
+  const before = "Did you mean ";
+  const route = suggestRoute(pathLabel);
+  const after = `? ${pathLabel} is not on the air.`;
+  const parts = [headline, explain, wonder, before, route.name, after];
+  const lengths = parts.map((part) => [...part].length);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    if (reduced) {
+      setCount(total);
+      return;
+    }
+    let i = 0;
+    let timer = 0;
+    const step = () => {
+      if (document.hidden) {
+        timer = window.setTimeout(step, 200);
+        return;
+      }
+      i += 1;
+      setCount(i);
+      if (i < total) timer = window.setTimeout(step, 28);
+    };
+    setCount(0);
+    timer = window.setTimeout(step, 28);
+    return () => window.clearTimeout(timer);
+  }, [active, reduced, total]);
+
+  const take = (index: number) => {
+    const start = lengths.slice(0, index).reduce((sum, length) => sum + length, 0);
+    return Math.min(lengths[index], Math.max(0, count - start));
+  };
+  const linkShown = sliceText(route.name, take(4));
+
+  return (
+    <>
+      <TypedBlock as="h1" id="dead-air-title" className="headline" text={headline} count={take(0)} />
+      <TypedBlock className="explain" text={explain} count={take(1)} />
+      <TypedBlock className="sound-wonder" text={wonder} count={take(2)} />
+      <p className="did-you-mean">
+        <span aria-hidden="true">{sliceText(before, take(3))}</span>
+        {take(4) > 0 ? <Link href={route.href}>{linkShown}</Link> : null}
+        <span aria-hidden="true">{sliceText(after, take(5))}</span>
+        <span className="sr-only">
+          Did you mean {route.name}? {pathLabel} is not on the air.
+        </span>
+      </p>
+    </>
+  );
+}
+
 export function DeadAir() {
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
@@ -54,12 +145,13 @@ export function DeadAir() {
   const [forceLock, setForceLock] = useState(false);
   const [idle, setIdle] = useState(0);
   const [deskOn, setDeskOn] = useState(false);
+  const [deskSeen, setDeskSeen] = useState(false);
   const skipped = useRef(false);
   const skipTimer = useRef(0);
   const acted = useRef(0);
   const counterRef = useRef<HTMLParagraphElement>(null);
   const ready = phase === "ready";
-  const { live, muted, enable, toggleMute, setHunt, setTune, setIdle: setIdleGain } = useSound();
+  const { live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle: setIdleGain } = useSound();
 
   const onSweep = useCallback((proximity: number, x: number) => {
     setHunt(proximity, x);
@@ -71,7 +163,8 @@ export function DeadAir() {
 
   const onReveal = useCallback((station: Station) => {
     setFound(station);
-  }, []);
+    hold();
+  }, [hold]);
 
   const onSkip = useCallback(() => {
     setForceLock(true);
@@ -87,6 +180,25 @@ export function DeadAir() {
       setPathLabel(formatPath(pathname));
     }
   }, [pathname]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const desk = document.getElementById("receiver-desk");
+    if (!desk) return;
+    const seen = () => {
+      const rect = desk.getBoundingClientRect();
+      return rect.top < window.innerHeight * 0.85 && rect.bottom > 0;
+    };
+    if (seen()) {
+      setDeskSeen(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setDeskSeen(true);
+    }, { threshold: 0.2 });
+    observer.observe(desk);
+    return () => observer.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     const onVis = () => {
@@ -310,32 +422,16 @@ export function DeadAir() {
           <TowerMark className="tower" />
         </div>
         <div className="panel-body">
-          <h1 id="dead-air-title" className="headline">
-            Nothing is broadcasting at {pathLabel}.
-          </h1>
-          <p className="explain">
-            That address went off air at 04:04 and has not come back. The page
-            you wanted is gone, or was never here.
-          </p>
-          <p className="sound-wonder">I wonder if the sounds will help you find something here.</p>
-          <p className="did-you-mean">
-            Did you mean{" "}
-            <Link href={suggestRoute(pathLabel).href}>{suggestRoute(pathLabel).name}</Link>?{" "}
-            {pathLabel} is not on the air.
-          </p>
+          <ReceiverCopy pathLabel={pathLabel} active={deskSeen} reduced={reducedMotion === true} />
           {idle > 0 ? <p className="idle-line">{IDLE_LINES[idle]}</p> : null}
           <Hunt active={ready && live && deskOn} onSweep={onSweep} onReveal={onReveal} onSkip={onSkip} />
-          {found ? <FineTune station={found} forceLock={forceLock} onMhz={onMhz} /> : null}
+          {found ? <FineTune station={found} forceLock={forceLock} onMhz={onMhz} onSettle={hold} /> : null}
           <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
-            <button
-              className="enable"
-              type="button"
-              aria-pressed={live}
-              disabled={live}
-              onClick={enable}
-            >
-              {live ? "Receiver on" : "Enable receiver"}
-            </button>
+            {live ? null : (
+              <button className="enable" type="button" onClick={enable}>
+                Enable receiver
+              </button>
+            )}
             <button
               className="mute"
               type="button"

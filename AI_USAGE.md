@@ -5,7 +5,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 ## AI tools used
 | Tool | What it was used for |
 | --- | --- |
-| Cursor (AI agent) | Phases 1–5 (routing, loader, hunt, audio, dial), the cursor ring, the dot-matrix gate, and the receiver mix (quiet, but loud enough to hear) |
+| Cursor (AI agent) | Phases 1–5 (routing, loader, hunt, audio, dial), the cursor ring, the single-lattice gate (masks, morph, spring physics), the receiver mix, the dial hold, the 15-second page tear, and the ink selection color |
 | Claude (claude.ai) | Planning, tooling setup, brainstorming and reviewing ideas |
 | Agent skills: Taste Skill, antislop, web-design-guidelines, Playwright CLI | Design guidance, copy/UI filtering, accessibility and browser checks |
 

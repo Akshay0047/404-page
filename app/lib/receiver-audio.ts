@@ -24,7 +24,7 @@ export function panFromX(x: number): number {
   return clamp(x) * 2 - 1;
 }
 
-const MASTER = 0.32;
+const MASTER = 0.44;
 
 export class ReceiverAudio {
   private ctx: AudioContext | null = null;
@@ -45,6 +45,7 @@ export class ReceiverAudio {
   private lastMhz: number | null = null;
   private lockedCue = false;
   private idle = 1;
+  private held = false;
   private tuneRef: OscillatorNode | null = null;
   private tuneCarrier: OscillatorNode | null = null;
   private tuneCarrierGain: GainNode | null = null;
@@ -95,8 +96,19 @@ export class ReceiverAudio {
   setHunt(proximity: number, x: number): void {
     this.proximity = clamp(proximity);
     this.x = clamp(x);
-    if (!this.running || this.tuning) return;
+    if (!this.running || this.tuning || this.held) return;
     this.apply();
+  }
+
+  hold(): void {
+    this.held = true;
+    window.clearTimeout(this.tickTimer);
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.noiseGain?.gain.setTargetAtTime(0.0001, now, 0.08);
+    this.carrierGain?.gain.setTargetAtTime(0.0001, now, 0.08);
+    this.tuneRefGain?.gain.setTargetAtTime(0.0001, now, 0.05);
+    this.tuneCarrierGain?.gain.setTargetAtTime(0.0001, now, 0.05);
   }
 
   setTune(mhz: number | null): void {
@@ -104,10 +116,12 @@ export class ReceiverAudio {
     if (!this.running) return;
     if (mhz == null) {
       this.tuning = false;
+      if (this.held) return;
       this.armTick();
       this.apply();
       return;
     }
+    this.held = false;
     this.applyTune(mhz);
   }
 
@@ -211,15 +225,15 @@ export class ReceiverAudio {
     const base = 196;
     this.tuneRef?.frequency.setTargetAtTime(base, now, 0.05);
     this.tuneCarrier?.frequency.setTargetAtTime(base + beat, now, 0.05);
-    this.tuneRefGain?.gain.setTargetAtTime(0.08, now, 0.1);
-    this.tuneCarrierGain?.gain.setTargetAtTime(beat === 0 ? 0.0001 : 0.08, now, 0.1);
+    this.tuneRefGain?.gain.setTargetAtTime(0.12, now, 0.08);
+    this.tuneCarrierGain?.gain.setTargetAtTime(beat === 0 ? 0.0001 : 0.12, now, 0.08);
     this.noiseGain.gain.setTargetAtTime(0.04, now, 0.1);
     this.carrierGain.gain.setTargetAtTime(0.02, now, 0.1);
     const snapped = snapMhz(mhz);
-    if (this.lastMhz != null && snapMhz(this.lastMhz) !== snapped) this.tone(392, 0.06, 0.06);
+    if (this.lastMhz != null && snapMhz(this.lastMhz) !== snapped) this.tone(1400, 0.08, 0.03);
     if (isLocked(mhz) && !this.lockedCue) {
       this.lockedCue = true;
-      this.tone(294, 0.1, 0.7);
+      this.tone(392, 0.14, 0.45);
     }
     this.lastMhz = mhz;
   }

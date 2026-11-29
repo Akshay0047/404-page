@@ -38,6 +38,7 @@ export function Hunt({
   const [routerPath, setRouterPath] = useState<string | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const [frozen, setFrozen] = useState<{ readout: string; proximity: number; x: number } | null>(null);
   const [hint, setHint] = useState(false);
 
   useEffect(() => {
@@ -121,16 +122,23 @@ export function Hunt({
       delete root.dataset.hunt;
     };
   }, [band, revealed]);
-  const tickRate = 1 - (tickMs(proximity) - tickMs(1)) / (tickMs(0) - tickMs(1));
-
   useEffect(() => {
+    if (revealed) return;
     onSweep?.(proximity, sample.x);
-  }, [onSweep, proximity, sample.x]);
-  const readout = station && pointer ? frequency.toFixed(1) : "00.0";
+  }, [onSweep, proximity, sample.x, revealed]);
+  const readout = frozen ? frozen.readout : station && pointer ? frequency.toFixed(1) : "00.0";
+  const shownProximity = frozen ? frozen.proximity : proximity;
+  const shownX = frozen ? frozen.x : sample.x;
+  const shownTick = 1 - (tickMs(shownProximity) - tickMs(1)) / (tickMs(0) - tickMs(1));
 
   function reveal() {
     if (!station || revealedRef.current) return;
     revealedRef.current = true;
+    setFrozen({
+      readout: (pointer ? frequency : 0).toFixed(1),
+      proximity,
+      x: sample.x,
+    });
     setRevealed(true);
     setHint(false);
     onReveal?.(station);
@@ -143,8 +151,6 @@ export function Hunt({
     onSkip?.();
   }
 
-  const clean = band === "hot" || revealed;
-
   return (
     <div className="hunt" data-pathname={routerPath ?? ""}>
       <p className={revealed || band === "hot" ? "freq is-hot" : band === "warm" ? "freq is-warm" : "freq"}>
@@ -152,35 +158,31 @@ export function Hunt({
         <span>{revealed ? `Callsign ${station?.callsign}` : "MHz"}</span>
       </p>
 
-      {station && active ? (
+      {station && active && !revealed ? (
         <button
           type="button"
-          className={clean ? "hidden-mark is-hot" : "hidden-mark"}
+          className={band === "hot" ? "hidden-mark is-hot" : "hidden-mark"}
           style={{ left: `${station.x * 100}%`, top: `${station.y * 100}%` }}
-          tabIndex={clean ? 0 : -1}
-          aria-label={
-            revealed
-              ? `Callsign ${station.callsign}`
-              : "Missing piece. Mark it to read the callsign."
-          }
+          tabIndex={band === "hot" ? 0 : -1}
+          aria-label="Missing piece. Mark it to read the callsign."
           onClick={reveal}
         >
-          {revealed ? station.callsign : clean ? "Missing piece" : ""}
+          {band === "hot" ? "Missing piece" : ""}
         </button>
       ) : null}
 
       <div className="meters" aria-hidden="true">
         <span className="meter">
           Band
-          <i style={{ width: `${Math.round(proximity * 100)}%` }} />
+          <i style={{ width: `${Math.round(shownProximity * 100)}%` }} />
         </span>
         <span className="meter">
           Tick
-          <i style={{ width: `${Math.round(tickRate * 100)}%` }} />
+          <i style={{ width: `${Math.round(shownTick * 100)}%` }} />
         </span>
         <span className="meter meter-pan">
           Pan
-          <i style={{ left: `${sample.x * 100}%` }} />
+          <i style={{ left: `${shownX * 100}%` }} />
         </span>
       </div>
 

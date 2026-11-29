@@ -9,6 +9,7 @@ type SoundApi = {
   enable: () => void;
   toggleMute: () => void;
   setHunt: (proximity: number, x: number) => void;
+  hold: () => void;
   setTune: (mhz: number | null) => void;
   setIdle: (level: number) => void;
 };
@@ -66,6 +67,10 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     audio.current?.setHunt(proximity, x);
   }, []);
 
+  const hold = useCallback(() => {
+    audio.current?.hold();
+  }, []);
+
   const setTune = useCallback((mhz: number | null) => {
     audio.current?.setTune(mhz);
   }, []);
@@ -75,21 +80,20 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const api = useMemo(
-    () => ({ live, muted, enable, toggleMute, setHunt, setTune, setIdle }),
-    [live, muted, enable, toggleMute, setHunt, setTune, setIdle],
+    () => ({ live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle }),
+    [live, muted, enable, toggleMute, setHunt, hold, setTune, setIdle],
   );
 
   return (
     <SoundContext.Provider value={api}>
       {children}
-      <div className="sound-dock">
-        <button className="enable" type="button" aria-pressed={live} disabled={live} onClick={enable}>
-          {live ? "Receiver on" : "Enable receiver"}
-        </button>
-        <button className="mute" type="button" aria-pressed={muted} onClick={toggleMute}>
-          {muted ? "Unmute" : "Mute"}
-        </button>
-      </div>
+      {live ? (
+        <div className="sound-dock">
+          <button className="mute" type="button" aria-pressed={muted} onClick={toggleMute}>
+            {muted ? "Unmute" : "Mute"}
+          </button>
+        </div>
+      ) : null}
     </SoundContext.Provider>
   );
 }

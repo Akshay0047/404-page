@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
 import { AntennaPing } from "./components/AntennaPing";
 import { CursorField } from "./components/CursorField";
+import { PageGlitch } from "./components/PageGlitch";
 import { SignalField } from "./components/SignalField";
 import { SoundProvider } from "./components/SoundProvider";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({
           <div className="page-layer">{children}</div>
           <AntennaPing />
           <CursorField />
+          <PageGlitch />
         </SoundProvider>
       </body>
     </html>

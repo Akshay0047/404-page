@@ -19,10 +19,76 @@ body {
   line-height: 1.5;
 }
 
+::selection {
+  background: var(--ink);
+  color: var(--cabinet);
+}
+
 .page-layer {
   position: relative;
   z-index: 1;
   min-height: 100dvh;
+}
+
+.page-glitch {
+  position: fixed;
+  inset: 0;
+  z-index: 23;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    linear-gradient(var(--cabinet), var(--cabinet)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(color-mix(in srgb, var(--ink) 50%, transparent), color-mix(in srgb, var(--ink) 50%, transparent)),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 2px,
+      color-mix(in srgb, var(--ink) 45%, transparent) 2px 3px
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 0, 100% 0, 100% 0, 100% 3px;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+html.is-glitching .page-glitch {
+  animation: page-glitch 640ms steps(4, end) forwards;
+}
+
+@keyframes page-glitch {
+  0% {
+    opacity: 1;
+    background-size: 100% 0, 100% 0, 100% 100%, 100% 4px;
+  }
+  25% {
+    opacity: 1;
+    background-size: 100% 18%, 100% 3px, 100% 0, 100% 3px;
+    background-position:
+      -16px var(--glitch-y, 42%),
+      10px calc(var(--glitch-y, 42%) + 18%),
+      0 0,
+      0 0;
+  }
+  50% {
+    opacity: 1;
+    background-size: 100% 11%, 100% 4px, 100% 0, 100% 3px;
+    background-position:
+      14px calc(var(--glitch-y, 42%) + 26%),
+      -12px calc(var(--glitch-y, 42%) + 8%),
+      0 0,
+      0 2px;
+  }
+  75% {
+    opacity: 0.7;
+    background-size: 100% 22%, 100% 2px, 100% 0, 100% 3px;
+    background-position:
+      0 calc(var(--glitch-y, 42%) - 12%),
+      8px calc(var(--glitch-y, 42%) + 10%),
+      0 0,
+      0 1px;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .signal-field {
@@ -173,9 +239,16 @@ html.signals-paused .bar-signal {
 
 @media (prefers-reduced-motion: reduce) {
   .dot-matrix-burst > i,
-  .bar-signal {
+  .bar-signal,
+  .sound-dock,
+  .page-glitch {
     animation: none;
   }
+}
+
+html[data-calm="1"] .page-glitch {
+  animation: none;
+  opacity: 0;
 }
 
 :focus-visible {
@@ -324,6 +397,16 @@ html[data-pointer="on"] body * {
   padding: 0.4rem 0.65rem;
   background: var(--cabinet);
   border: 1px solid var(--ink-dim);
+  animation: dock-in 0.7s ease;
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .calm-toggle {
@@ -560,8 +643,11 @@ html[data-pointer="on"] body * {
 }
 
 .receiver-panel {
+  --font-mono: "Lucida Console", "Lucida Sans Typewriter", monospace;
   grid-template-columns: minmax(10rem, 0.38fr) 1fr;
   min-height: 100%;
+  font-family: "Lucida Console", "Lucida Sans Typewriter", monospace;
+  font-weight: 400;
 }
 
 .panel-tower {
@@ -699,6 +785,18 @@ html[data-pointer="on"] body * {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+.receiver-panel .headline {
+  max-width: 36ch;
+  font-weight: 400;
+}
+
+.receiver-panel .sound-wonder,
+.receiver-panel .freq,
+.receiver-panel .freq span {
+  font-family: "Lucida Console", "Lucida Sans Typewriter", monospace;
+  font-weight: 400;
 }
 
 .explain {
@@ -1029,6 +1127,35 @@ html[data-idle="3"] .headline {
   font-weight: 400;
 }
 
+.tune.is-held {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dial-after {
+  position: relative;
+}
+
+.dial-after > :not(.dial-sizer) {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.dial-help.dial-slot > span {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+.dial-help.dial-slot {
+  display: grid;
+}
+
+.dial-sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .home-button {
   display: inline-flex;
   min-height: 44px;
@@ -1050,11 +1177,58 @@ html[data-idle="3"] .headline {
   color: var(--cabinet);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .matrix-start,
+  .enable,
+  .home-button {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      transform 150ms ease;
+  }
+
+  .enable:hover:not(:disabled),
+  .home-button:hover {
+    transform: translateY(-1px);
+  }
+
+  .matrix-start:hover {
+    transform: translateX(-50%) translateY(-1px);
+  }
+
+  .enable:active:not(:disabled),
+  .home-button:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+
+  .matrix-start:active {
+    transform: translateX(-50%) translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dot-matrix-burst,
   .bar-signal,
-  .headline {
+  .headline,
+  .matrix-start,
+  .enable,
+  .home-button {
     transition: none;
+  }
+
+  .enable:hover:not(:disabled),
+  .enable:active:not(:disabled),
+  .home-button:hover,
+  .home-button:active {
+    transform: none;
+  }
+
+  .matrix-start:hover,
+  .matrix-start:active {
+    transform: translateX(-50%);
   }
 }
 
