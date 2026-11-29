@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
+import { ReceiverAudio } from "../lib/receiver-audio";
 import { Hunt } from "./Hunt";
 import { TowerMark } from "./TowerMark";
 
@@ -40,8 +41,20 @@ export function DeadAir() {
   const [burst, setBurst] = useState(false);
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const skipped = useRef(false);
+  const audio = useRef<ReceiverAudio | null>(null);
+
+  useEffect(() => {
+    const bus = new ReceiverAudio();
+    audio.current = bus;
+    return () => bus.dispose();
+  }, []);
+
+  const onSweep = useCallback((proximity: number, x: number) => {
+    audio.current?.setHunt(proximity, x);
+  }, []);
 
   useEffect(() => {
     const fromWindow = formatPath(window.location.pathname);
@@ -152,19 +165,37 @@ export function DeadAir() {
             That address went off air at 04:04 and has not come back. The page
             you wanted is gone, or was never here.
           </p>
-          <Hunt active={showPanel} />
-          <button
-            className="enable"
-            type="button"
-            aria-pressed={live}
-            disabled={live}
-            onClick={() => setLive(true)}
-          >
-            {live ? "Receiver on" : "Enable receiver"}
-          </button>
+          <Hunt active={showPanel} onSweep={onSweep} />
+          <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
+            <button
+              className="enable"
+              type="button"
+              aria-pressed={live}
+              disabled={live}
+              onClick={() => {
+                audio.current?.start();
+                audio.current?.setMuted(muted);
+                setLive(true);
+              }}
+            >
+              {live ? "Receiver on" : "Enable receiver"}
+            </button>
+            <button
+              className="mute"
+              type="button"
+              aria-pressed={muted}
+              onClick={() => {
+                const next = !muted;
+                setMuted(next);
+                audio.current?.setMuted(next);
+              }}
+            >
+              {muted ? "Unmute" : "Mute"}
+            </button>
+          </div>
           {live ? (
             <p className="enable-note">
-              The set is live. The speaker is dark.
+              {muted ? "The set is live. The speaker is off." : "The set is live."}
             </p>
           ) : null}
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const LINES = 46;
+const LINES = 11;
 
 export function SignalField() {
   useEffect(() => {
@@ -22,7 +22,7 @@ export function SignalField() {
         <span
           key={index}
           className="signal-line"
-          style={{ animationDelay: `${index * 0.07}s` }}
+          style={{ animationDelay: `${index * 1.4}s` }}
         />
       ))}
     </div>

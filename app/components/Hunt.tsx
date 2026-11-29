@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
+import { tickMs } from "../lib/receiver-audio";
 import {
   frequencyFor,
   proximityTo,
@@ -23,7 +24,13 @@ function resolvedPath(pathname: string | null): string {
   return fromWindow && fromWindow !== "/_not-found" ? fromWindow : "";
 }
 
-export function Hunt({ active }: { active: boolean }) {
+export function Hunt({
+  active,
+  onSweep,
+}: {
+  active: boolean;
+  onSweep?: (proximity: number, x: number) => void;
+}) {
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -61,6 +68,11 @@ export function Hunt({ active }: { active: boolean }) {
 
   const band = warmth(proximity);
   const frequency = station ? frequencyFor(proximity, station.ceiling) : 0;
+  const tickRate = 1 - (tickMs(proximity) - tickMs(1)) / (tickMs(0) - tickMs(1));
+
+  useEffect(() => {
+    onSweep?.(proximity, sample.x);
+  }, [onSweep, proximity, sample.x]);
   const readout = station && (pointer || usingScan) ? frequency.toFixed(1) : "00.0";
   const valueText = revealed
     ? `Callsign ${station?.callsign ?? ""}, ${readout} megahertz`
@@ -161,6 +173,21 @@ export function Hunt({ active }: { active: boolean }) {
                 </span>
               );
             })}
+      </div>
+
+      <div className="meters" aria-hidden="true">
+        <span className="meter">
+          Band
+          <i style={{ width: `${Math.round(proximity * 100)}%` }} />
+        </span>
+        <span className="meter">
+          Tick
+          <i style={{ width: `${Math.round(tickRate * 100)}%` }} />
+        </span>
+        <span className="meter meter-pan">
+          Pan
+          <i style={{ left: `${sample.x * 100}%` }} />
+        </span>
       </div>
 
       <p className="sr-only" aria-live="polite">
