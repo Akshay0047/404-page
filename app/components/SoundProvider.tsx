@@ -24,29 +24,23 @@ export function useSound(): SoundApi {
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const audio = useRef<ReceiverAudio | null>(null);
   const mutedRef = useRef(false);
-  const [live, setLive] = useState(true);
+  const [live, setLive] = useState(false);
   const [muted, setMuted] = useState(false);
 
   useEffect(() => {
     const bus = new ReceiverAudio();
     audio.current = bus;
     bus.setCalm(document.documentElement.dataset.calm === "1");
-    bus.start();
     bus.setMuted(mutedRef.current);
     const onCalm = (event: Event) => {
       bus.setCalm((event as CustomEvent<boolean>).detail === true);
     };
     const onPing = () => bus.ping();
-    const unlock = () => bus.start();
     window.addEventListener("deadair-calm", onCalm);
     window.addEventListener("deadair-ping", onPing);
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
     return () => {
       window.removeEventListener("deadair-calm", onCalm);
       window.removeEventListener("deadair-ping", onPing);
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
       bus.dispose();
     };
   }, []);

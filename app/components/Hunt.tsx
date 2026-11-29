@@ -37,8 +37,6 @@ export function Hunt({
   const [station, setStation] = useState<Station | null>(null);
   const [routerPath, setRouterPath] = useState<string | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
-  const [scan, setScan] = useState(0);
-  const [usingScan, setUsingScan] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [hint, setHint] = useState(false);
 
@@ -71,7 +69,13 @@ export function Hunt({
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.buttons === 0) return;
       const target = event.target;
-      if (target instanceof Element && target.closest("a, button, input, label, .dial")) return;
+      if (
+        target instanceof Element &&
+        target.closest("a, button, input, label, .dial, .matrix-gate") &&
+        !target.closest(".hidden-mark")
+      ) {
+        return;
+      }
       pending = {
         x: event.clientX / window.innerWidth,
         y: event.clientY / window.innerHeight,
@@ -85,21 +89,12 @@ export function Hunt({
         const near = proximityTo(next.x, next.y, station.x, station.y);
         document.documentElement.dataset.hunt =
           revealedRef.current || near >= 0.82 ? "hot" : near >= 0.4 ? "warm" : "cold";
-        setUsingScan(false);
         setPointer(next);
       });
     };
-    const onUp = (event: PointerEvent) => {
-      if (revealedRef.current) return;
-      const x = event.clientX / window.innerWidth;
-      const y = event.clientY / window.innerHeight;
-      if (proximityTo(x, y, station.x, station.y) >= 0.82) reveal();
-    };
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
     return () => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
       cancelAnimationFrame(frame);
     };
   }, [active, station]);
@@ -112,11 +107,8 @@ export function Hunt({
     return () => window.clearTimeout(id);
   }, [active, station, revealed]);
 
-  const sample = usingScan || !pointer ? { x: scan / 1000, y: station?.y ?? 0.5 } : pointer;
-  const proximity =
-    station && (pointer || usingScan)
-      ? proximityTo(sample.x, sample.y, station.x, station.y)
-      : 0;
+  const sample = pointer ?? { x: 0.5, y: station?.y ?? 0.5 };
+  const proximity = station && pointer ? proximityTo(sample.x, sample.y, station.x, station.y) : 0;
   if (proximity > best.current) best.current = proximity;
 
   const band = warmth(proximity);
@@ -134,10 +126,7 @@ export function Hunt({
   useEffect(() => {
     onSweep?.(proximity, sample.x);
   }, [onSweep, proximity, sample.x]);
-  const readout = station && (pointer || usingScan) ? frequency.toFixed(1) : "00.0";
-  const valueText = revealed
-    ? `Callsign ${station?.callsign ?? ""}, ${readout} megahertz`
-    : `${readout} megahertz, ${band}`;
+  const readout = station && pointer ? frequency.toFixed(1) : "00.0";
 
   function reveal() {
     if (!station || revealedRef.current) return;
@@ -149,9 +138,7 @@ export function Hunt({
 
   function tuneAutomatically() {
     if (!station) return;
-    setUsingScan(true);
-    setPointer(null);
-    setScan(Math.round(station.x * 1000));
+    setPointer({ x: station.x, y: station.y });
     reveal();
     onSkip?.();
   }
@@ -174,10 +161,12 @@ export function Hunt({
           aria-label={
             revealed
               ? `Callsign ${station.callsign}`
-              : "Hidden carrier. Mark it to read the callsign."
+              : "Missing piece. Mark it to read the callsign."
           }
           onClick={reveal}
-        />
+        >
+          {revealed ? station.callsign : clean ? "Missing piece" : ""}
+        </button>
       ) : null}
 
       <div className="meters" aria-hidden="true">
@@ -203,24 +192,6 @@ export function Hunt({
           Move slowly. The signal is closer to the warm side.
         </p>
       ) : null}
-
-      <label className="scan">
-        Scan the band
-        <input
-          type="range"
-          min={0}
-          max={1000}
-          step={1}
-          value={scan}
-          aria-valuetext={valueText}
-          disabled={!station}
-          onChange={(event) => {
-            setScan(Number(event.target.value));
-            setUsingScan(true);
-            setPointer(null);
-          }}
-        />
-      </label>
 
       <button className="tune" type="button" onClick={tuneAutomatically} disabled={!station || revealed}>
         {revealed ? "Tuned" : "Tune automatically"}

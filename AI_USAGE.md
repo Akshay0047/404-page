@@ -5,7 +5,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 ## AI tools used
 | Tool | What it was used for |
 | --- | --- |
-| Cursor (AI agent) | Phases 1–5 (routing, loader, hunt, audio, dial) and the cursor static canvas |
+| Cursor (AI agent) | Phases 1–5 (routing, loader, hunt, audio, dial), the cursor ring, the dot-matrix gate, and the receiver mix (quiet, but loud enough to hear) |
 | Claude (claude.ai) | Planning, tooling setup, brainstorming and reviewing ideas |
 | Agent skills: Taste Skill, antislop, web-design-guidelines, Playwright CLI | Design guidance, copy/UI filtering, accessibility and browser checks |
 
@@ -18,7 +18,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 - [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow) (600, 700) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) (400, 500), both SIL Open Font License 1.1, via `next/font`
 
 ## Audio
-- Synthesized in the browser with the Web Audio API. No audio files. The receiver starts on. A browser may hold the sound until the first click or key on the page. Visible mute. Antenna chirp plays with the receiver.
+- Synthesized in the browser with the Web Audio API. No audio files. Silent until START (or Enable receiver). Visible mute. Antenna chirp plays only while the receiver is on.
 
 ## Images, art and other assets
 - Radio tower: original line-art SVG in `app/components/TowerMark.tsx`
