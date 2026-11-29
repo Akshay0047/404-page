@@ -24,8 +24,8 @@ A dead radio station at four in the morning. Quiet, cold, a little tender. Restr
 - Taste Skill proposes the specific fonts (open-license, e.g. Google Fonts), self-hosted or via next/font so nothing breaks offline. Credit them in the README.
 - Hierarchy: frequency readout and callsign are the largest elements; the plain-language explanation is clearly readable body text (at least 16px); labels are small caps in --muted.
 
-### Taste Skill font proposal (pending your approval)
-Phase 1 uses **system UI fonts only** until you approve one pair below. Then wire with `next/font/google` in `app/layout.tsx` and credit in README.
+### Typefaces (approved)
+Loaded with `next/font/google` in `app/layout.tsx`. Archivo Narrow for display, IBM Plex Mono for readouts. Both SIL OFL 1.1.
 
 | Role | Font | Weights | License | Notes |
 | --- | --- | --- | --- | --- |

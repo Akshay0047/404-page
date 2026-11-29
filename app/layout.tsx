@@ -1,5 +1,19 @@
 import type { Metadata } from "next";
+import { Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
+import { SignalField } from "./components/SignalField";
 import "./globals.css";
+
+const display = Archivo_Narrow({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-display",
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
   title: "Dead Air at 04:04",
@@ -13,8 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
-      <body className="min-h-full">{children}</body>
+    <html lang="en" className={`${display.variable} ${mono.variable} h-full`}>
+      <body className="min-h-full">
+        <SignalField />
+        <div className="page-layer">{children}</div>
+      </body>
     </html>
   );
 }

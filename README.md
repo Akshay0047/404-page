@@ -2,12 +2,13 @@
 
 Entry for the [haX.baby 404 Hackathon](https://hax.baby/hack404): a haunted missing-URL experience where a dead route is a radio station that went silent at 04:04.
 
-**Live site:** _(add Vercel URL after deploy)_
+**Live site:** https://404-page-nine.vercel.app
 
 ## Stack
 
 - [Next.js](https://nextjs.org/) 16 (App Router) + TypeScript + [Tailwind CSS](https://tailwindcss.com/) 4
 - Deployed on [Vercel](https://vercel.com/)
+- Type: [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) (SIL OFL 1.1)
 
 ## Local development
 
