@@ -1,11 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import { ReceiverAudio } from "../lib/receiver-audio";
+import { type Station } from "../lib/station";
+import { IDLE_LINES, suggestRoute } from "../lib/tune";
+import { FineTune } from "./FineTune";
 import { Hunt } from "./Hunt";
 import { TowerMark } from "./TowerMark";
+
+const PAGE_TITLE = "Dead Air at 04:04";
+const AWAY_TITLE = "still transmitting…";
 
 const CLIMB_MS = 1600;
 const BURST_MS = 700;
@@ -43,8 +50,12 @@ export function DeadAir() {
   const [live, setLive] = useState(false);
   const [muted, setMuted] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
+  const [found, setFound] = useState<Station | null>(null);
+  const [forceLock, setForceLock] = useState(false);
+  const [idle, setIdle] = useState(0);
   const skipped = useRef(false);
   const audio = useRef<ReceiverAudio | null>(null);
+  const acted = useRef(0);
 
   useEffect(() => {
     const bus = new ReceiverAudio();
@@ -54,6 +65,18 @@ export function DeadAir() {
 
   const onSweep = useCallback((proximity: number, x: number) => {
     audio.current?.setHunt(proximity, x);
+  }, []);
+
+  const onMhz = useCallback((mhz: number) => {
+    audio.current?.setTune(mhz);
+  }, []);
+
+  const onReveal = useCallback((station: Station) => {
+    setFound(station);
+  }, []);
+
+  const onSkip = useCallback(() => {
+    setForceLock(true);
   }, []);
 
   useEffect(() => {
@@ -68,11 +91,43 @@ export function DeadAir() {
   }, [pathname]);
 
   useEffect(() => {
-    const onVis = () => setTabHidden(document.hidden);
+    const onVis = () => {
+      const hidden = document.hidden;
+      setTabHidden(hidden);
+      document.title = hidden ? AWAY_TITLE : PAGE_TITLE;
+    };
     onVis();
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      document.title = PAGE_TITLE;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    acted.current = Date.now();
+    const mark = () => {
+      acted.current = Date.now();
+    };
+    const id = window.setInterval(() => {
+      const still = Date.now() - acted.current;
+      const level = still > 70000 ? 3 : still > 45000 ? 2 : still > 22000 ? 1 : 0;
+      setIdle((current) => (current === level ? current : level));
+      document.documentElement.dataset.idle = level ? String(level) : "";
+      audio.current?.setIdle(level);
+    }, 2000);
+    window.addEventListener("pointerdown", mark);
+    window.addEventListener("pointermove", mark);
+    window.addEventListener("keydown", mark);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pointerdown", mark);
+      window.removeEventListener("pointermove", mark);
+      window.removeEventListener("keydown", mark);
+      delete document.documentElement.dataset.idle;
+    };
+  }, [ready]);
 
   useEffect(() => {
     if (reducedMotion === true) {
@@ -165,7 +220,14 @@ export function DeadAir() {
             That address went off air at 04:04 and has not come back. The page
             you wanted is gone, or was never here.
           </p>
-          <Hunt active={showPanel} onSweep={onSweep} />
+          <p className="did-you-mean">
+            Did you mean{" "}
+            <Link href={suggestRoute(pathLabel).href}>{suggestRoute(pathLabel).name}</Link>?{" "}
+            {pathLabel} is not on the air.
+          </p>
+          {idle > 0 ? <p className="idle-line">{IDLE_LINES[idle]}</p> : null}
+          <Hunt active={showPanel} onSweep={onSweep} onReveal={onReveal} onSkip={onSkip} />
+          {found ? <FineTune station={found} forceLock={forceLock} onMhz={onMhz} /> : null}
           <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
             <button
               className="enable"

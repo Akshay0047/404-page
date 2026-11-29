@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test --experimental-strip-types app/lib/station.test.ts app/lib/receiver-audio.test.ts"
+    "test": "node --test --experimental-strip-types app/lib/station.test.ts app/lib/receiver-audio.test.ts app/lib/tune.test.ts"
   },
   "dependencies": {
     "framer-motion": "^14.14.0",

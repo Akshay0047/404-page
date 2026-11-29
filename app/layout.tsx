@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
 import { SignalField } from "./components/SignalField";
+import { StaticTrail } from "./components/StaticTrail";
 import "./globals.css";
 
 const display = Archivo_Narrow({
@@ -28,9 +29,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${display.variable} ${mono.variable} h-full`}>
-      <body className="min-h-full">
+      <body className={`${display.className} min-h-full`}>
         <SignalField />
         <div className="page-layer">{children}</div>
+        <StaticTrail />
       </body>
     </html>
   );

@@ -5,7 +5,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 ## AI tools used
 | Tool | What it was used for |
 | --- | --- |
-| Cursor (AI agent) | Phase 1 skeleton and deploy; Phase 2 loader and type; Phase 3 path hash and hunt; Phase 4 synthesized receiver audio |
+| Cursor (AI agent) | Phase 1 skeleton and deploy; Phase 2 loader and type; Phase 3 path hash and hunt; Phase 4 synthesized receiver audio; Phase 5 dial, lock, transmission, route suggestion, idle decay |
 | Claude (claude.ai) | Planning, tooling setup, brainstorming and reviewing ideas |
 | Agent skills: Taste Skill, antislop, web-design-guidelines, Playwright CLI | Design guidance, copy/UI filtering, accessibility and browser checks |
 

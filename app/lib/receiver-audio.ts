@@ -1,3 +1,5 @@
+import { beatHz, isLocked, snapMhz } from "./tune.ts";
+
 function clamp(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
@@ -37,6 +39,15 @@ export class ReceiverAudio {
   private proximity = 0;
   private x = 0.5;
   private tickTimer = 0;
+  private tuning = false;
+  private pendingMhz: number | null = null;
+  private lastMhz: number | null = null;
+  private lockedCue = false;
+  private idle = 1;
+  private tuneRef: OscillatorNode | null = null;
+  private tuneCarrier: OscillatorNode | null = null;
+  private tuneCarrierGain: GainNode | null = null;
+  private tuneRefGain: GainNode | null = null;
 
   private readonly onVis = () => {
     if (!this.ctx || !this.running) return;
@@ -61,6 +72,7 @@ export class ReceiverAudio {
     if (!this.ctx) return;
     this.running = true;
     this.apply();
+    if (this.pendingMhz != null) this.applyTune(this.pendingMhz);
     if (document.hidden) {
       void this.ctx.suspend();
       return;
@@ -77,8 +89,26 @@ export class ReceiverAudio {
   setHunt(proximity: number, x: number): void {
     this.proximity = clamp(proximity);
     this.x = clamp(x);
-    if (!this.running) return;
+    if (!this.running || this.tuning) return;
     this.apply();
+  }
+
+  setTune(mhz: number | null): void {
+    this.pendingMhz = mhz;
+    if (!this.running) return;
+    if (mhz == null) {
+      this.tuning = false;
+      this.armTick();
+      this.apply();
+      return;
+    }
+    this.applyTune(mhz);
+  }
+
+  setIdle(level: number): void {
+    const gains = [1, 0.72, 0.45, 0.28];
+    this.idle = gains[level] ?? 1;
+    this.applyGain();
   }
 
   dispose(): void {
@@ -157,12 +187,76 @@ export class ReceiverAudio {
 
   private applyGain(): void {
     if (!this.ctx || !this.master) return;
-    this.master.gain.setTargetAtTime(this.muted ? 0 : MASTER, this.ctx.currentTime, 0.03);
+    const level = this.muted ? 0 : MASTER * this.idle;
+    this.master.gain.setTargetAtTime(level, this.ctx.currentTime, 0.08);
+  }
+
+  private applyTune(mhz: number): void {
+    if (!this.ctx || !this.noiseGain || !this.carrierGain) return;
+    this.ensureTune();
+    this.tuning = true;
+    window.clearTimeout(this.tickTimer);
+    const now = this.ctx.currentTime;
+    const beat = beatHz(mhz);
+    const base = 196;
+    this.tuneRef?.frequency.setTargetAtTime(base, now, 0.05);
+    this.tuneCarrier?.frequency.setTargetAtTime(base + beat, now, 0.05);
+    this.tuneRefGain?.gain.setTargetAtTime(0.02, now, 0.08);
+    this.tuneCarrierGain?.gain.setTargetAtTime(beat === 0 ? 0.0001 : 0.02, now, 0.08);
+    this.noiseGain.gain.setTargetAtTime(0.003, now, 0.1);
+    this.carrierGain.gain.setTargetAtTime(0.002, now, 0.1);
+    const snapped = snapMhz(mhz);
+    if (this.lastMhz != null && snapMhz(this.lastMhz) !== snapped) this.tone(1400, 0.025, 0.02);
+    if (isLocked(mhz) && !this.lockedCue) {
+      this.lockedCue = true;
+      this.tone(392, 0.04, 0.45);
+    }
+    this.lastMhz = mhz;
+  }
+
+  private ensureTune(): void {
+    if (!this.ctx || !this.panner || this.tuneRef) return;
+    const ref = this.ctx.createOscillator();
+    const carrier = this.ctx.createOscillator();
+    const refGain = this.ctx.createGain();
+    const carrierGain = this.ctx.createGain();
+    ref.type = "sine";
+    carrier.type = "sine";
+    ref.frequency.value = 196;
+    carrier.frequency.value = 196;
+    refGain.gain.value = 0.0001;
+    carrierGain.gain.value = 0.0001;
+    ref.connect(refGain);
+    carrier.connect(carrierGain);
+    refGain.connect(this.panner);
+    carrierGain.connect(this.panner);
+    ref.start();
+    carrier.start();
+    this.tuneRef = ref;
+    this.tuneCarrier = carrier;
+    this.tuneRefGain = refGain;
+    this.tuneCarrierGain = carrierGain;
+  }
+
+  private tone(freq: number, peak: number, dur: number): void {
+    if (!this.ctx || !this.panner || this.muted || this.ctx.state !== "running") return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    const now = this.ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(this.panner);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
   }
 
   private armTick(): void {
     window.clearTimeout(this.tickTimer);
-    if (!this.running || document.hidden) return;
+    if (!this.running || this.tuning || document.hidden) return;
     this.tickTimer = window.setTimeout(() => {
       this.blip();
       this.armTick();

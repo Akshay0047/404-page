@@ -14,6 +14,7 @@ body {
   background: var(--cabinet);
   color: var(--bone);
   font-family: var(--font-display), "Arial Narrow", system-ui, sans-serif;
+  font-weight: 600;
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -41,7 +42,7 @@ body {
   background-size: 72px 100%;
   background-repeat: repeat-x;
   background-position: 0 center;
-  animation: signal-slide 28s linear infinite;
+  animation: signal-slide 14s linear infinite;
 }
 
 .signal-line:nth-child(odd) {
@@ -52,6 +53,7 @@ body {
 .signal-line:nth-child(even) {
   --signal: var(--ink-dim);
   opacity: 0.22;
+  animation-direction: reverse;
 }
 
 .bar-signal {
@@ -65,7 +67,7 @@ body {
   background-size: 36px 100%;
   background-repeat: repeat-x;
   background-position: 0 center;
-  animation: bar-slide 32s linear infinite;
+  animation: bar-slide 20s linear infinite;
   opacity: 0.45;
 }
 
@@ -162,9 +164,32 @@ html.signals-paused .bar-signal {
   margin: 0;
   color: var(--muted);
   font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.signal-hold {
+  position: fixed;
+  z-index: 14;
+  right: 1.25rem;
+  bottom: 1rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.signal-hold:hover,
+.signal-hold[aria-pressed="true"] {
+  color: var(--bone);
 }
 
 .home-link {
@@ -306,6 +331,7 @@ html.signals-paused .bar-signal {
 
 .freq {
   font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
   font-size: clamp(3rem, 8vw, 6.5rem);
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
@@ -338,17 +364,9 @@ html.signals-paused .bar-signal {
   min-width: 0;
 }
 
-.hunt-field {
-  position: relative;
-  min-height: 9.5rem;
-  touch-action: none;
-  border-top: 1px solid var(--ink-dim);
-  cursor: crosshair;
-}
-
 .hidden-mark {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 8;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -356,6 +374,7 @@ html.signals-paused .bar-signal {
   background: transparent;
   transform: translate(-50%, -50%);
   color: transparent;
+  cursor: pointer;
 }
 
 .hidden-mark.is-hot {
@@ -364,10 +383,11 @@ html.signals-paused .bar-signal {
 }
 
 .glyph {
-  position: absolute;
-  z-index: 1;
+  position: fixed;
+  z-index: 9;
   color: var(--muted);
   font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
   font-size: 0.8rem;
   line-height: 1;
   transform: translate(-50%, -50%);
@@ -385,11 +405,14 @@ html.signals-paused .bar-signal {
 }
 
 .scan {
+  position: relative;
+  z-index: 13;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   color: var(--muted);
   font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -403,6 +426,8 @@ html.signals-paused .bar-signal {
 }
 
 .tune {
+  position: relative;
+  z-index: 13;
   display: inline-flex;
   min-height: 44px;
   width: fit-content;
@@ -441,6 +466,8 @@ html.signals-paused .bar-signal {
 }
 
 .enable {
+  position: relative;
+  z-index: 13;
   display: inline-flex;
   min-height: 44px;
   width: fit-content;
@@ -480,6 +507,8 @@ html.signals-paused .bar-signal {
 }
 
 .mute {
+  position: relative;
+  z-index: 13;
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -504,6 +533,7 @@ html.signals-paused .bar-signal {
 
 .meters {
   display: grid;
+  font-weight: 400;
   grid-template-columns: 1fr 1fr 1.2fr;
   gap: 0.75rem;
   color: var(--muted);
@@ -586,6 +616,197 @@ html.signals-paused .bar-signal {
   opacity: 0.85;
 }
 
+.did-you-mean,
+.idle-line {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 1rem;
+}
+
+.did-you-mean a,
+.home-button {
+  color: var(--bone);
+}
+
+.did-you-mean a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.idle-line {
+  color: var(--muted);
+}
+
+html[data-idle="1"] .signal-line {
+  opacity: 0.16;
+}
+
+html[data-idle="2"] .signal-line {
+  opacity: 0.09;
+}
+
+html[data-idle="3"] .signal-line,
+html[data-idle="3"] .bar-signal {
+  opacity: 0.05;
+}
+
+html[data-idle="3"] .headline {
+  color: var(--muted);
+}
+
+.signal-line,
+.bar-signal,
+.headline {
+  transition: opacity 8s linear, color 8s linear;
+}
+
+.dial {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem 1.25rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.dial-knob {
+  position: relative;
+  z-index: 13;
+  justify-self: start;
+  width: 7.5rem;
+  height: 7.5rem;
+  min-width: 7.5rem;
+  max-width: 7.5rem;
+  border: 1px solid var(--ink-dim);
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dial-knob:active {
+  cursor: grabbing;
+}
+
+.dial.is-locked .dial-knob {
+  border-color: var(--phosphor);
+}
+
+.dial-ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dial-rotor {
+  position: absolute;
+  inset: 0;
+}
+
+.dial-needle {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  width: 2px;
+  height: 34%;
+  background: var(--bone);
+  transform: translateX(-50%);
+}
+
+.dial.is-locked .dial-needle {
+  background: var(--phosphor);
+}
+
+.dial-mhz {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 0.9;
+}
+
+.dial-mhz span,
+.beat-label,
+.dial-help,
+.transmission,
+.final p {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-family: var(--font-display), "Arial Narrow", system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dial.is-locked .dial-mhz {
+  color: var(--phosphor);
+}
+
+.beat-pair {
+  position: relative;
+  height: 14px;
+  margin-top: 0.75rem;
+}
+
+.beat-pair i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+}
+
+.dial.is-locked .beat-pair i {
+  background: var(--phosphor);
+}
+
+.beat-label,
+.dial-help,
+.transmission,
+.final p {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.transmission {
+  color: var(--bone);
+  font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
+
+.home-button {
+  display: inline-flex;
+  min-height: 44px;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--bone);
+  color: var(--bone);
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+}
+
+.home-button:hover {
+  background: var(--bone);
+  color: var(--cabinet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-line,
+  .bar-signal,
+  .headline {
+    transition: none;
+  }
+}
+
 @media (max-width: 720px) {
   .lock-on,
   .receiver-panel {
@@ -613,7 +834,12 @@ html.signals-paused .bar-signal {
   }
 
   .enable,
-  .tune {
+  .tune,
+  .home-button {
     width: 100%;
+  }
+
+  .dial {
+    grid-template-columns: 1fr;
   }
 }

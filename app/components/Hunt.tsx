@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useReducedMotion } from "framer-motion";
 import { tickMs } from "../lib/receiver-audio";
 import {
   frequencyFor,
@@ -11,9 +10,6 @@ import {
   warmth,
   type Station,
 } from "../lib/station";
-
-const NOISE = ["#", "%", "*", "+", ":", "."];
-const TRAIL = 12;
 
 type Point = { x: number; y: number };
 
@@ -27,18 +23,20 @@ function resolvedPath(pathname: string | null): string {
 export function Hunt({
   active,
   onSweep,
+  onReveal,
+  onSkip,
 }: {
   active: boolean;
   onSweep?: (proximity: number, x: number) => void;
+  onReveal?: (station: Station) => void;
+  onSkip?: () => void;
 }) {
   const pathname = usePathname();
-  const reducedMotion = useReducedMotion();
-  const fieldRef = useRef<HTMLDivElement>(null);
   const best = useRef(0);
+  const revealedRef = useRef(false);
   const [station, setStation] = useState<Station | null>(null);
   const [routerPath, setRouterPath] = useState<string | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
-  const [trail, setTrail] = useState<Point[]>([]);
   const [scan, setScan] = useState(0);
   const [usingScan, setUsingScan] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -50,6 +48,50 @@ export function Hunt({
     if (!path) return;
     setStation(stationFromPath(path));
   }, [pathname]);
+
+  useEffect(() => {
+    revealedRef.current = revealed;
+  }, [revealed]);
+
+  useEffect(() => {
+    if (!active || !station) return;
+    let frame = 0;
+    let pending: Point | null = null;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.buttons === 0) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("a, button, input, label, .dial")) return;
+      pending = {
+        x: event.clientX / window.innerWidth,
+        y: event.clientY / window.innerHeight,
+      };
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!pending) return;
+        const next = pending;
+        pending = null;
+        const near = proximityTo(next.x, next.y, station.x, station.y);
+        document.documentElement.dataset.hunt =
+          revealedRef.current || near >= 0.82 ? "hot" : near >= 0.4 ? "warm" : "cold";
+        setUsingScan(false);
+        setPointer(next);
+      });
+    };
+    const onUp = (event: PointerEvent) => {
+      if (revealedRef.current) return;
+      const x = event.clientX / window.innerWidth;
+      const y = event.clientY / window.innerHeight;
+      if (proximityTo(x, y, station.x, station.y) >= 0.82) reveal();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      cancelAnimationFrame(frame);
+    };
+  }, [active, station]);
 
   useEffect(() => {
     if (!active || !station || revealed) return;
@@ -68,6 +110,14 @@ export function Hunt({
 
   const band = warmth(proximity);
   const frequency = station ? frequencyFor(proximity, station.ceiling) : 0;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.hunt = revealed || band === "hot" ? "hot" : band;
+    return () => {
+      delete root.dataset.hunt;
+    };
+  }, [band, revealed]);
   const tickRate = 1 - (tickMs(proximity) - tickMs(1)) / (tickMs(0) - tickMs(1));
 
   useEffect(() => {
@@ -78,43 +128,21 @@ export function Hunt({
     ? `Callsign ${station?.callsign ?? ""}, ${readout} megahertz`
     : `${readout} megahertz, ${band}`;
 
-  function place(event: React.PointerEvent<HTMLDivElement>) {
-    const field = fieldRef.current;
-    if (!field || !station) return;
-    const rect = field.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const next = {
-      x: (event.clientX - rect.left) / rect.width,
-      y: (event.clientY - rect.top) / rect.height,
-    };
-    setUsingScan(false);
-    setPointer(next);
-    if (reducedMotion) return;
-    setTrail((current) => [...current, next].slice(-TRAIL));
-  }
-
   function reveal() {
-    if (!station) return;
+    if (!station || revealedRef.current) return;
+    revealedRef.current = true;
     setRevealed(true);
     setHint(false);
-  }
-
-  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    const field = fieldRef.current;
-    if (!field || !station) return;
-    const rect = field.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    if (proximityTo(x, y, station.x, station.y) >= 0.82) reveal();
+    onReveal?.(station);
   }
 
   function tuneAutomatically() {
     if (!station) return;
     setUsingScan(true);
     setPointer(null);
-    setTrail([]);
     setScan(Math.round(station.x * 1000));
     reveal();
+    onSkip?.();
   }
 
   const clean = band === "hot" || revealed;
@@ -123,57 +151,23 @@ export function Hunt({
     <div className="hunt" data-pathname={routerPath ?? ""}>
       <p className={revealed || band === "hot" ? "freq is-hot" : band === "warm" ? "freq is-warm" : "freq"}>
         {readout}
-        <span>{revealed ? `Callsign ${station?.callsign}` : "MHz · sweep the cabinet"}</span>
+        <span>{revealed ? `Callsign ${station?.callsign}` : "MHz"}</span>
       </p>
 
-      <div
-        ref={fieldRef}
-        className="hunt-field"
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          place(event);
-        }}
-        onPointerMove={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId) || event.pointerType === "mouse") {
-            place(event);
+      {station && active ? (
+        <button
+          type="button"
+          className={clean ? "hidden-mark is-hot" : "hidden-mark"}
+          style={{ left: `${station.x * 100}%`, top: `${station.y * 100}%` }}
+          tabIndex={clean ? 0 : -1}
+          aria-label={
+            revealed
+              ? `Callsign ${station.callsign}`
+              : "Hidden carrier. Mark it to read the callsign."
           }
-        }}
-        onPointerUp={onPointerUp}
-      >
-        {station ? (
-          <button
-            type="button"
-            className={clean ? "hidden-mark is-hot" : "hidden-mark"}
-            style={{ left: `${station.x * 100}%`, top: `${station.y * 100}%` }}
-            tabIndex={clean ? 0 : -1}
-            aria-label={
-              revealed
-                ? `Callsign ${station.callsign}`
-                : "Hidden carrier. Mark it to read the callsign."
-            }
-            onClick={reveal}
-          />
-        ) : null}
-        {reducedMotion
-          ? null
-          : trail.map((point, index) => {
-              const angle = (index / TRAIL) * Math.PI * 2;
-              const ring = 0.045;
-              const left = clean && pointer ? pointer.x + Math.cos(angle) * ring : point.x;
-              const top = clean && pointer ? pointer.y + Math.sin(angle) * ring : point.y;
-              const glyph = clean ? "o" : NOISE[(index * 3) % NOISE.length];
-              return (
-                <span
-                  key={`${index}-${glyph}`}
-                  className={clean ? "glyph is-clean" : "glyph"}
-                  style={{ left: `${left * 100}%`, top: `${top * 100}%` }}
-                  aria-hidden="true"
-                >
-                  {glyph}
-                </span>
-              );
-            })}
-      </div>
+          onClick={reveal}
+        />
+      ) : null}
 
       <div className="meters" aria-hidden="true">
         <span className="meter">
@@ -213,7 +207,6 @@ export function Hunt({
             setScan(Number(event.target.value));
             setUsingScan(true);
             setPointer(null);
-            setTrail([]);
           }}
         />
       </label>
