@@ -3,6 +3,7 @@ import { Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
 import { AntennaPing } from "./components/AntennaPing";
 import { CursorField } from "./components/CursorField";
 import { SignalField } from "./components/SignalField";
+import { SoundProvider } from "./components/SoundProvider";
 import "./globals.css";
 
 const display = Archivo_Narrow({
@@ -31,10 +32,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${mono.variable} h-full`}>
       <body className={`${display.className} min-h-full`}>
-        <SignalField />
-        <div className="page-layer">{children}</div>
-        <AntennaPing />
-        <CursorField />
+        <SoundProvider>
+          <SignalField />
+          <div className="page-layer">{children}</div>
+          <AntennaPing />
+          <CursorField />
+        </SoundProvider>
       </body>
     </html>
   );

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ButtonStatic } from "./CursorField";
 import { tickMs } from "../lib/receiver-audio";
 import {
   frequencyFor,
@@ -224,8 +223,7 @@ export function Hunt({
       </label>
 
       <button className="tune" type="button" onClick={tuneAutomatically} disabled={!station || revealed}>
-        <ButtonStatic />
-        <span className="control-label">{revealed ? "Tuned" : "Tune automatically"}</span>
+        {revealed ? "Tuned" : "Tune automatically"}
       </button>
     </div>
   );

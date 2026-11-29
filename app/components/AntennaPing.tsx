@@ -111,6 +111,7 @@ export function AntennaPing() {
       if (document.hidden || document.documentElement.dataset.calm === "1") return;
       const now = performance.now();
       const lamps = document.querySelectorAll(".beacon-lamp");
+      let sent = false;
       for (let i = 0; i < lamps.length; i += 1) {
         const rect = lamps[i].getBoundingClientRect();
         if (rect.width < 1 || rect.height < 1) continue;
@@ -126,7 +127,9 @@ export function AntennaPing() {
         slot.y = rect.top + rect.height / 2;
         slot.born = now;
         slot.alive = true;
+        sent = true;
       }
+      if (sent) window.dispatchEvent(new Event("deadair-ping"));
       ensure();
     };
 

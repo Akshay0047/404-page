@@ -24,7 +24,7 @@ export function panFromX(x: number): number {
   return clamp(x) * 2 - 1;
 }
 
-const MASTER = 0.07;
+const MASTER = 0.55;
 
 export class ReceiverAudio {
   private ctx: AudioContext | null = null;
@@ -146,7 +146,7 @@ export class ReceiverAudio {
     band.frequency.value = bandCenter(0);
     band.Q.value = bandQ(0);
     const noiseGain = ctx.createGain();
-    noiseGain.gain.value = 0.02;
+    noiseGain.gain.value = 0.2;
     const noise = ctx.createBufferSource();
     noise.buffer = noiseBuffer(ctx);
     noise.loop = true;
@@ -159,7 +159,7 @@ export class ReceiverAudio {
     carrier.type = "sine";
     carrier.frequency.value = carrierHz(0);
     const carrierGain = ctx.createGain();
-    carrierGain.gain.value = 0.015;
+    carrierGain.gain.value = 0.08;
     carrier.connect(carrierGain);
     carrierGain.connect(panner);
     carrier.start();
@@ -182,11 +182,15 @@ export class ReceiverAudio {
       return;
     }
     const now = this.ctx.currentTime;
+    const q = bandQ(this.proximity);
     this.band.frequency.setTargetAtTime(bandCenter(this.proximity), now, 0.08);
-    this.band.Q.setTargetAtTime(bandQ(this.proximity), now, 0.08);
-    this.noiseGain.gain.setTargetAtTime(0.015 + this.proximity * 0.07, now, 0.08);
+    this.band.Q.setTargetAtTime(q, now, 0.08);
+    // A narrow band-pass throws away most of the noise. sqrt(Q) puts that energy back
+    // so the cold hiss is thin, not silent.
+    const noise = (0.16 + this.proximity * 0.12) * Math.sqrt(q) * 0.45;
+    this.noiseGain.gain.setTargetAtTime(noise, now, 0.08);
     this.carrier.frequency.setTargetAtTime(carrierHz(this.proximity), now, 0.08);
-    this.carrierGain.gain.setTargetAtTime(0.012 + this.proximity * 0.04, now, 0.08);
+    this.carrierGain.gain.setTargetAtTime(0.08 + this.proximity * 0.08, now, 0.08);
     this.panner.pan.setTargetAtTime(panFromX(this.x), now, 0.05);
     this.applyGain();
   }
@@ -207,15 +211,15 @@ export class ReceiverAudio {
     const base = 196;
     this.tuneRef?.frequency.setTargetAtTime(base, now, 0.05);
     this.tuneCarrier?.frequency.setTargetAtTime(base + beat, now, 0.05);
-    this.tuneRefGain?.gain.setTargetAtTime(0.02, now, 0.08);
-    this.tuneCarrierGain?.gain.setTargetAtTime(beat === 0 ? 0.0001 : 0.02, now, 0.08);
-    this.noiseGain.gain.setTargetAtTime(0.003, now, 0.1);
-    this.carrierGain.gain.setTargetAtTime(0.002, now, 0.1);
+    this.tuneRefGain?.gain.setTargetAtTime(0.12, now, 0.08);
+    this.tuneCarrierGain?.gain.setTargetAtTime(beat === 0 ? 0.0001 : 0.12, now, 0.08);
+    this.noiseGain.gain.setTargetAtTime(0.04, now, 0.1);
+    this.carrierGain.gain.setTargetAtTime(0.02, now, 0.1);
     const snapped = snapMhz(mhz);
-    if (this.lastMhz != null && snapMhz(this.lastMhz) !== snapped) this.tone(1400, 0.025, 0.02);
+    if (this.lastMhz != null && snapMhz(this.lastMhz) !== snapped) this.tone(1400, 0.08, 0.03);
     if (isLocked(mhz) && !this.lockedCue) {
       this.lockedCue = true;
-      this.tone(392, 0.04, 0.45);
+      this.tone(392, 0.14, 0.45);
     }
     this.lastMhz = mhz;
   }
@@ -242,6 +246,24 @@ export class ReceiverAudio {
     this.tuneCarrier = carrier;
     this.tuneRefGain = refGain;
     this.tuneCarrierGain = carrierGain;
+  }
+
+  ping(): void {
+    if (!this.running || this.muted || this.calm || !this.ctx || !this.panner) return;
+    if (this.ctx.state !== "running") return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const now = this.ctx.currentTime;
+    osc.frequency.setValueAtTime(740, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    osc.connect(gain);
+    gain.connect(this.panner);
+    osc.start(now);
+    osc.stop(now + 0.52);
   }
 
   private tone(freq: number, peak: number, dur: number): void {
@@ -277,7 +299,7 @@ export class ReceiverAudio {
     osc.frequency.value = carrierHz(this.proximity);
     const now = this.ctx.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
     osc.connect(gain);
     gain.connect(this.panner);

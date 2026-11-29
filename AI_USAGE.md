@@ -18,7 +18,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 - [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow) (600, 700) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) (400, 500), both SIL Open Font License 1.1, via `next/font`
 
 ## Audio
-- Synthesized in the browser with the Web Audio API. No audio files. Silent until Enable receiver. Visible mute.
+- Synthesized in the browser with the Web Audio API. No audio files. The receiver starts on. A browser may hold the sound until the first click or key on the page. Visible mute. Antenna chirp plays with the receiver.
 
 ## Images, art and other assets
 - Radio tower: original line-art SVG in `app/components/TowerMark.tsx`

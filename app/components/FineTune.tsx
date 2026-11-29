@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
-import { ButtonStatic } from "./CursorField";
 import { FRAGMENTS, type Station } from "../lib/station";
 import {
   DETENT,
@@ -182,9 +181,8 @@ export function FineTune({
         {done ? (
           <div className="final">
             <p>That was the last thing on this frequency.</p>
-            <Link className="home-button" href="/" data-cursor="calm">
-              <ButtonStatic />
-              <span className="control-label">Back to the main broadcast</span>
+            <Link className="home-button" href="/">
+              Back to the main broadcast
             </Link>
           </div>
         ) : null}

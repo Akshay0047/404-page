@@ -4,10 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
-import { ReceiverAudio } from "../lib/receiver-audio";
 import { type Station } from "../lib/station";
 import { IDLE_LINES, suggestRoute } from "../lib/tune";
-import { ButtonStatic } from "./CursorField";
+import { useSound } from "./SoundProvider";
 import { FineTune } from "./FineTune";
 import { Hunt } from "./Hunt";
 import { TowerMark } from "./TowerMark";
@@ -48,37 +47,21 @@ export function DeadAir() {
   const [count, setCount] = useState(0);
   const [burst, setBurst] = useState(false);
   const [ready, setReady] = useState(false);
-  const [live, setLive] = useState(false);
-  const [muted, setMuted] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [found, setFound] = useState<Station | null>(null);
   const [forceLock, setForceLock] = useState(false);
   const [idle, setIdle] = useState(0);
   const skipped = useRef(false);
-  const audio = useRef<ReceiverAudio | null>(null);
   const acted = useRef(0);
-
-  useEffect(() => {
-    const bus = new ReceiverAudio();
-    audio.current = bus;
-    bus.setCalm(document.documentElement.dataset.calm === "1");
-    const onCalm = (event: Event) => {
-      bus.setCalm((event as CustomEvent<boolean>).detail === true);
-    };
-    window.addEventListener("deadair-calm", onCalm);
-    return () => {
-      window.removeEventListener("deadair-calm", onCalm);
-      bus.dispose();
-    };
-  }, []);
+  const { live, muted, enable, toggleMute, setHunt, setTune, setIdle: setIdleGain } = useSound();
 
   const onSweep = useCallback((proximity: number, x: number) => {
-    audio.current?.setHunt(proximity, x);
-  }, []);
+    setHunt(proximity, x);
+  }, [setHunt]);
 
   const onMhz = useCallback((mhz: number) => {
-    audio.current?.setTune(mhz);
-  }, []);
+    setTune(mhz);
+  }, [setTune]);
 
   const onReveal = useCallback((station: Station) => {
     setFound(station);
@@ -124,7 +107,7 @@ export function DeadAir() {
       const level = still > 70000 ? 3 : still > 45000 ? 2 : still > 22000 ? 1 : 0;
       setIdle((current) => (current === level ? current : level));
       document.documentElement.dataset.idle = level ? String(level) : "";
-      audio.current?.setIdle(level);
+      setIdleGain(level);
     }, 2000);
     window.addEventListener("pointerdown", mark);
     window.addEventListener("pointermove", mark);
@@ -136,7 +119,7 @@ export function DeadAir() {
       window.removeEventListener("keydown", mark);
       delete document.documentElement.dataset.idle;
     };
-  }, [ready]);
+  }, [ready, setIdleGain]);
 
   useEffect(() => {
     if (reducedMotion === true) {
@@ -243,24 +226,15 @@ export function DeadAir() {
               type="button"
               aria-pressed={live}
               disabled={live}
-              onClick={() => {
-                audio.current?.start();
-                audio.current?.setMuted(muted);
-                setLive(true);
-              }}
+              onClick={enable}
             >
-              <ButtonStatic />
-              <span className="control-label">{live ? "Receiver on" : "Enable receiver"}</span>
+              {live ? "Receiver on" : "Enable receiver"}
             </button>
             <button
               className="mute"
               type="button"
               aria-pressed={muted}
-              onClick={() => {
-                const next = !muted;
-                setMuted(next);
-                audio.current?.setMuted(next);
-              }}
+              onClick={toggleMute}
             >
               {muted ? "Unmute" : "Mute"}
             </button>
