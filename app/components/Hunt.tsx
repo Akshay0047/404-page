@@ -16,6 +16,9 @@ type Point = { x: number; y: number };
 
 const MARK_HALF_W = 84;
 const MARK_HALF_H = 26;
+const RADIO_GAPS = [200, 140, 88, 36, 0];
+
+type Zone = { left: number; right: number; top: number; bottom: number };
 
 function clampCenter(x: number, y: number, vw: number, vh: number) {
   return {
@@ -24,57 +27,63 @@ function clampCenter(x: number, y: number, vw: number, vh: number) {
   };
 }
 
-function hitsGlass(x: number, y: number, glass: DOMRect) {
-  const left = glass.left - 12 - MARK_HALF_W;
-  const right = glass.right + 12 + MARK_HALF_W;
-  const top = glass.top - 12 - MARK_HALF_H;
-  const bottom = glass.bottom + 12 + MARK_HALF_H;
-  return x > left && x < right && y > top && y < bottom;
+function zoneAround(box: DOMRect, padX: number, padY: number): Zone {
+  return {
+    left: box.left - padX,
+    right: box.right + padX,
+    top: box.top - padY,
+    bottom: box.bottom + padY,
+  };
 }
 
-function avoidGlass(x: number, y: number, glass: DOMRect | null): Point {
+function inside(x: number, y: number, zone: Zone) {
+  return x > zone.left && x < zone.right && y > zone.top && y < zone.bottom;
+}
+
+function avoidRadio(x: number, y: number, radio: DOMRect | null, bar: DOMRect | null): Point {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const center = { x: x * vw, y: y * vh };
-  if (!glass || glass.width < 2 || glass.height < 2 || !hitsGlass(center.x, center.y, glass)) {
-    return { x, y };
-  }
-  const options = [
-    { x: glass.left - 12 - MARK_HALF_W, y: center.y },
-    { x: glass.right + 12 + MARK_HALF_W, y: center.y },
-    { x: center.x, y: glass.top - 12 - MARK_HALF_H },
-    { x: center.x, y: glass.bottom + 12 + MARK_HALF_H },
-  ];
-  let best: { x: number; y: number } | null = null;
-  let bestD = Infinity;
-  for (const option of options) {
-    const next = clampCenter(option.x, option.y, vw, vh);
-    if (hitsGlass(next.x, next.y, glass)) continue;
-    const d = (next.x - center.x) ** 2 + (next.y - center.y) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = next;
+  const goal = { x: x * vw, y: y * vh };
+  const barZone = bar && bar.width > 2 ? zoneAround(bar, MARK_HALF_W + 16, MARK_HALF_H + 16) : null;
+  const radioBox = radio && radio.width > 2 && radio.height > 2 ? radio : null;
+
+  for (const gap of RADIO_GAPS) {
+    const radioZone = radioBox ? zoneAround(radioBox, gap + MARK_HALF_W, gap + MARK_HALF_H) : null;
+    const blocked = (px: number, py: number) =>
+      (radioZone ? inside(px, py, radioZone) : false) || (barZone ? inside(px, py, barZone) : false);
+    const options = [goal];
+    if (radioZone) {
+      options.push(
+        { x: radioZone.left, y: goal.y },
+        { x: radioZone.right, y: goal.y },
+        { x: goal.x, y: radioZone.top },
+        { x: goal.x, y: radioZone.bottom },
+        { x: radioZone.left, y: radioZone.top },
+        { x: radioZone.right, y: radioZone.top },
+      );
     }
-  }
-  if (!best) {
-    const corners = [
-      { x: MARK_HALF_W + 8, y: MARK_HALF_H + 8 },
-      { x: vw - MARK_HALF_W - 8, y: MARK_HALF_H + 8 },
-      { x: MARK_HALF_W + 8, y: vh - MARK_HALF_H - 8 },
-      { x: vw - MARK_HALF_W - 8, y: vh - MARK_HALF_H - 8 },
-    ];
-    best = corners[0];
-    bestD = Infinity;
-    for (const corner of corners) {
-      if (hitsGlass(corner.x, corner.y, glass)) continue;
-      const d = (corner.x - center.x) ** 2 + (corner.y - center.y) ** 2;
+    options.push(
+      { x: MARK_HALF_W + 8, y: (bar?.bottom ?? 0) + MARK_HALF_H + 24 },
+      { x: vw - MARK_HALF_W - 8, y: (bar?.bottom ?? 0) + MARK_HALF_H + 24 },
+      { x: MARK_HALF_W + 8, y: vh * 0.4 },
+      { x: vw - MARK_HALF_W - 8, y: vh * 0.4 },
+    );
+    let best: { x: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (const option of options) {
+      const next = clampCenter(option.x, option.y, vw, vh);
+      if (blocked(next.x, next.y)) continue;
+      const d = (next.x - goal.x) ** 2 + (next.y - goal.y) ** 2;
       if (d < bestD) {
         bestD = d;
-        best = corner;
+        best = next;
       }
     }
+    if (best) return { x: best.x / vw, y: best.y / vh };
   }
-  return { x: best.x / vw, y: best.y / vh };
+
+  const parked = clampCenter(vw * 0.12, (bar?.bottom ?? 0) + MARK_HALF_H + 24, vw, vh);
+  return { x: parked.x / vw, y: parked.y / vh };
 }
 
 function resolvedPath(pathname: string | null): string {
@@ -121,17 +130,25 @@ export function Hunt({
   useLayoutEffect(() => {
     if (!station || !active) return;
     const place = () => {
-      const glass = document.querySelector(".glass");
-      const next = avoidGlass(station.x, station.y, glass instanceof HTMLElement ? glass.getBoundingClientRect() : null);
+      const radio = document.querySelector(".chassis");
+      const bar = document.querySelector(".receiver-bar");
+      const next = avoidRadio(
+        station.x,
+        station.y,
+        radio instanceof HTMLElement ? radio.getBoundingClientRect() : null,
+        bar instanceof HTMLElement ? bar.getBoundingClientRect() : null,
+      );
       setSpot((prev) => (prev && Math.abs(prev.x - next.x) < 0.004 && Math.abs(prev.y - next.y) < 0.004 ? prev : next));
     };
     place();
     const later = window.requestAnimationFrame(place);
     window.addEventListener("resize", place);
     document.addEventListener("scroll", place, true);
-    const glass = document.querySelector(".glass");
-    const observer = glass ? new ResizeObserver(place) : null;
-    if (glass) observer?.observe(glass);
+    const radio = document.querySelector(".chassis");
+    const desk = document.querySelector("#receiver-desk");
+    const observer = new ResizeObserver(place);
+    if (radio) observer.observe(radio);
+    if (desk) observer.observe(desk);
     return () => {
       window.cancelAnimationFrame(later);
       window.removeEventListener("resize", place);

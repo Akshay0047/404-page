@@ -90,6 +90,7 @@ export function FineTune({
   const [pointered, setPointered] = useState(false);
   const [released, setReleased] = useState(forceLock);
   const [visible, setVisible] = useState(forceLock);
+  const [pass, setPass] = useState(0);
 
   const locked = isLocked(mhz);
   const engaged = down || over || (keyed && !pointered);
@@ -245,22 +246,34 @@ export function FineTune({
         <p className="beat-label">{locked ? "Beat 0" : `Beat ${beatHz(mhz).toFixed(1)}`}</p>
         <p className="dial-help">Fix the tower to the right frequency.</p>
         <div className="dial-after">
-          <p className="transmission dial-sizer" aria-hidden="true">{fragment}</p>
+          <p className="transmission dial-sizer" aria-hidden="true">
+          {[...fragment].map((char, index) => (
+            <span key={index} className="glyph is-set">{char === " " ? "\u00A0" : char}</span>
+          ))}
+        </p>
           <p className={visible ? "transmission is-live" : "transmission is-resolving"} aria-hidden="true">
-            {visible ? <ResolveLine text={fragment} /> : null}
+            {visible ? <ResolveLine key={pass} text={fragment} /> : null}
           </p>
         </div>
         <div className="dial-after">
           <div className="final dial-sizer" aria-hidden="true">
             <p>That was the last thing on this frequency.</p>
-            <span className="home-button">Back to the main broadcast</span>
+            <div className="final-row">
+              <span className="home-button">Go ahead</span>
+              <span className="home-button">Back to the main broadcast</span>
+            </div>
           </div>
           {visible ? (
             <div className="final">
               <p className="is-arriving">That was the last thing on this frequency.</p>
-              <Link className="home-button" href="/">
-                Back to the main broadcast
-              </Link>
+              <div className="final-row">
+                <button type="button" className="home-button" onClick={() => setPass((current) => current + 1)}>
+                  Go ahead
+                </button>
+                <Link className="home-button" href="/">
+                  Back to the main broadcast
+                </Link>
+              </div>
             </div>
           ) : null}
         </div>

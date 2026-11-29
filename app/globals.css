@@ -55,30 +55,12 @@ html.is-glitching .page-glitch {
 }
 
 html.is-glitching.is-main .page-glitch {
-  animation-duration: 920ms;
+  animation-duration: 1100ms;
 }
 
-html.is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label):not(.sr-only):not(.hidden-mark):not(.dial-sizer) {
-  animation: text-fall 1s linear both;
-  transform-origin: 15% 40%;
-}
-
-html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n) {
-  --spin: -12deg;
-  --drop: 26px;
-  --slide: -12px;
-}
-
-html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n + 1) {
-  --spin: 8deg;
-  --drop: 16px;
-  --slide: 8px;
-}
-
-html.is-broken .page-layer :is(h1, h2, p, a, button, label):nth-child(3n + 2) {
-  --spin: -6deg;
-  --drop: 38px;
-  --slide: 16px;
+html.is-broken .glitch-piece {
+  animation: text-fall 5s linear both;
+  transform-origin: 18% 36%;
 }
 
 html.is-broken .is-shard {
@@ -92,7 +74,7 @@ html.is-broken .is-shard {
   pointer-events: none;
   overflow: hidden;
   clip-path: inset(52% 0 0 0);
-  animation: shard-fall 1s linear both;
+  animation: shard-fall 5s linear both;
 }
 
 @keyframes text-fall {
@@ -300,7 +282,7 @@ html.signals-paused .bar-signal {
   }
 
   .glitch-shard,
-  html.is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label) {
+  .glitch-piece {
     animation: none;
     transform: none;
     clip-path: none;
@@ -310,7 +292,7 @@ html.signals-paused .bar-signal {
 html[data-calm="1"] .page-glitch,
 html[data-calm="1"] .sound-on.is-waiting,
 html[data-calm="1"] .glitch-shard,
-html[data-calm="1"].is-broken .page-layer :is(h1, h2, p, a, button, label, .tape-label) {
+html[data-calm="1"] .glitch-piece {
   animation: none;
   transform: none;
   clip-path: none;
@@ -1249,16 +1231,24 @@ html[data-idle="3"] .headline {
   animation: line-tear 460ms steps(3, end);
 }
 
-.glyph {
+.transmission .glyph {
+  position: static;
+  z-index: auto;
   display: inline-block;
   width: 1ch;
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: 0;
   text-align: center;
+  text-transform: none;
   color: var(--ink);
+  transform: none;
   text-shadow: 0 0 7px color-mix(in srgb, var(--ink) 80%, transparent);
   animation: glyph-static 80ms steps(2) infinite;
 }
 
-.glyph.is-set {
+.transmission .glyph.is-set {
   color: var(--bone);
   text-shadow: none;
   animation: glyph-lock 260ms ease-out both;
@@ -1354,6 +1344,13 @@ html[data-calm="1"] .is-arriving {
   pointer-events: none;
 }
 
+.final-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
 .home-button {
   display: inline-flex;
   min-height: 44px;
@@ -1363,11 +1360,14 @@ html[data-calm="1"] .is-arriving {
   margin-top: 0.75rem;
   padding: 0 1rem;
   border: 1px solid var(--bone);
+  background: transparent;
   color: var(--bone);
+  font-family: inherit;
   text-decoration: none;
   text-transform: none;
   letter-spacing: 0;
   font-size: 1rem;
+  cursor: pointer;
 }
 
 .home-button:hover {
