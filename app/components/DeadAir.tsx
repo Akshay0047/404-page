@@ -7,6 +7,7 @@ import { useReducedMotion } from "framer-motion";
 import { ReceiverAudio } from "../lib/receiver-audio";
 import { type Station } from "../lib/station";
 import { IDLE_LINES, suggestRoute } from "../lib/tune";
+import { ButtonStatic } from "./CursorField";
 import { FineTune } from "./FineTune";
 import { Hunt } from "./Hunt";
 import { TowerMark } from "./TowerMark";
@@ -60,7 +61,15 @@ export function DeadAir() {
   useEffect(() => {
     const bus = new ReceiverAudio();
     audio.current = bus;
-    return () => bus.dispose();
+    bus.setCalm(document.documentElement.dataset.calm === "1");
+    const onCalm = (event: Event) => {
+      bus.setCalm((event as CustomEvent<boolean>).detail === true);
+    };
+    window.addEventListener("deadair-calm", onCalm);
+    return () => {
+      window.removeEventListener("deadair-calm", onCalm);
+      bus.dispose();
+    };
   }, []);
 
   const onSweep = useCallback((proximity: number, x: number) => {
@@ -240,7 +249,8 @@ export function DeadAir() {
                 setLive(true);
               }}
             >
-              {live ? "Receiver on" : "Enable receiver"}
+              <ButtonStatic />
+              <span className="control-label">{live ? "Receiver on" : "Enable receiver"}</span>
             </button>
             <button
               className="mute"

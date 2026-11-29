@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { ButtonStatic } from "./CursorField";
 import { tickMs } from "../lib/receiver-audio";
 import {
   frequencyFor,
@@ -41,6 +42,17 @@ export function Hunt({
   const [usingScan, setUsingScan] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [hint, setHint] = useState(false);
+
+  useEffect(() => {
+    if (!station) return;
+    const root = document.documentElement;
+    root.dataset.tx = String(station.x);
+    root.dataset.ty = String(station.y);
+    return () => {
+      delete root.dataset.tx;
+      delete root.dataset.ty;
+    };
+  }, [station]);
 
   useEffect(() => {
     setRouterPath(pathname);
@@ -212,7 +224,8 @@ export function Hunt({
       </label>
 
       <button className="tune" type="button" onClick={tuneAutomatically} disabled={!station || revealed}>
-        {revealed ? "Tuned" : "Tune automatically"}
+        <ButtonStatic />
+        <span className="control-label">{revealed ? "Tuned" : "Tune automatically"}</span>
       </button>
     </div>
   );

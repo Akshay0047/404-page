@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonStatic } from "./components/CursorField";
 import { DeadAir } from "./components/DeadAir";
 
 export default function NotFound() {
@@ -7,8 +8,9 @@ export default function NotFound() {
       <header className="receiver-bar">
         <span className="bar-signal" aria-hidden="true" />
         <p>04:04 · dead air</p>
-        <Link className="home-link" href="/">
-          Back to the main broadcast
+        <Link className="home-link" href="/" data-cursor="calm">
+          <ButtonStatic />
+          <span className="control-label">Back to the main broadcast</span>
         </Link>
       </header>
       <main>

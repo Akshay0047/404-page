@@ -35,6 +35,7 @@ export class ReceiverAudio {
   private carrier: OscillatorNode | null = null;
   private carrierGain: GainNode | null = null;
   private muted = false;
+  private calm = false;
   private running = false;
   private proximity = 0;
   private x = 0.5;
@@ -83,6 +84,11 @@ export class ReceiverAudio {
 
   setMuted(muted: boolean): void {
     this.muted = muted;
+    this.applyGain();
+  }
+
+  setCalm(calm: boolean): void {
+    this.calm = calm;
     this.applyGain();
   }
 
@@ -187,7 +193,7 @@ export class ReceiverAudio {
 
   private applyGain(): void {
     if (!this.ctx || !this.master) return;
-    const level = this.muted ? 0 : MASTER * this.idle;
+    const level = this.muted || this.calm ? 0 : MASTER * this.idle;
     this.master.gain.setTargetAtTime(level, this.ctx.currentTime, 0.08);
   }
 
