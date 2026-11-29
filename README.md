@@ -1,38 +1,48 @@
-# 404 Page — The Last Transmission
+# 404 Page — Dead Air at 04:04
 
-Entry for the [haX.baby 404 Hackathon](https://hax.baby/hack404): a haunted missing-URL experience where a dead route is the last frequency of a station that went silent. Visitors recover a fragment of the final broadcast and find a way home.
+Entry for the [haX.baby 404 Hackathon](https://hax.baby/hack404): a haunted missing-URL experience where a dead route is a radio station that went silent at 04:04.
 
-**World:** Haunted — restraint, slow drift, tactile controls, no cheap jumpscares.
+**Live site:** _(add Vercel URL after deploy)_
 
-## Stack (planned)
+## Stack
 
-- [Next.js](https://nextjs.org/) (App Router) + TypeScript + [Tailwind CSS](https://tailwindcss.com/)
-- [Framer Motion](https://www.framer.com/motion/) for UI motion (`prefers-reduced-motion` respected)
+- [Next.js](https://nextjs.org/) 16 (App Router) + TypeScript + [Tailwind CSS](https://tailwindcss.com/) 4
 - Deployed on [Vercel](https://vercel.com/)
 
 ## Local development
-
-_App scaffolding is in progress. After `package.json` exists:_
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Missing routes should render the custom 404 via `app/not-found.tsx` with a real HTTP **404** (verify with `curl -I http://localhost:3000/ghost`).
+Open [http://localhost:3000](http://localhost:3000).
+
+**Verify HTTP status (production build):**
+
+```bash
+npm run build
+npm run start
+curl -I http://localhost:3000/
+curl -I http://localhost:3000/ghost
+curl -I http://localhost:3000/a/b/c
+```
+
+Expect `200` for `/` and `404` for missing routes (document request, not a redirect).
 
 ## 404 routing
 
-- Custom page: `app/not-found.tsx` — used for any unmatched route.
-- No client-only fake 404s and no middleware redirect to a `/404` route that returns 200.
-- Home: `app/page.tsx` at `/`.
+- Custom page: [`app/not-found.tsx`](./app/not-found.tsx) — Next.js serves it for unmatched routes with a real **404** status.
+- No wildcard `[...slug]` routes, no middleware redirects to a `/404` page, no client-only fake 404s.
+- Home: [`app/page.tsx`](./app/page.tsx) at `/`.
 
 ## Project docs
 
-- [BRIEF.md](./BRIEF.md) — official hackathon digest
-- [AGENTS.md](./AGENTS.md) — build rules and concept notes
+- [BRIEF.md](./BRIEF.md) — hackathon digest
+- [AGENTS.md](./AGENTS.md) — build rules and concept
+- [DESIGN.md](./DESIGN.md) — art direction (fonts pending approval)
 - [AI_USAGE.md](./AI_USAGE.md) — AI tools and asset credits
 
-## License
+## Repository
 
-TBD (hackathon submission; source public on GitHub).
+https://github.com/Akshay0047/404-page

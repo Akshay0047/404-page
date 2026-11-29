@@ -14,12 +14,18 @@ Official brief and organizer prompts live in BRIEF.md. If BRIEF.md and this file
 - Avoid: cheap jumpscares, loud or auto-playing audio, black-on-black or unreadable text.
 - The organizers' sample pages (Lunar weather service, lighthouse log, railway board) are tone references only. Do not copy them. Avoid a plain tuning-dial mechanic; it is the default everyone will build.
 
-## CONCEPT (fill in before any page code)
-- Original place / broken URL: TBD
-- Opening hook the visitor sees: TBD
-- The one core interaction: TBD
-- Escape route home: TBD
-- 1-2 side quests that fit naturally: TBD
+## CONCEPT: "Dead Air at 04:04" (chosen; details in DESIGN.md)
+- Place: every missing URL is a dead radio station that went silent at 04:04. The 404 page is the receiver for it.
+- Station identity comes from the missing path. Hash the path (deterministic, same path = same station) to pick: a callsign, the position of the hidden control, and one of 6-8 short last-broadcast fragments. Different paths give different stations.
+- Opening hook: a radio-tower loader. A beacon blinks as a percent counter climbs; at 100 rings burst outward, the counter keeps going past 100 and glitches into 404 (about 2-3 seconds, skippable, static under reduced motion). The broken URL's letters crack apart into static. Home link visible from first paint.
+- The one core interaction (hot and cold): a frequency readout rises as the cursor nears a hidden control. Cues: static fades, tick rate rises, carrier pitch rises, stereo pan follows x, a static-glyph trail behind the cursor cleans up as you get close. Clicking the hidden control reveals the callsign. Then fine-tune to 40.4 MHz with a detented rotary dial; two close tones beat and the beat slows to zero at lock. At lock, the last transmission resolves from scrambled text, and the night operator gives the way home.
+- Escape route: persistent Home link in the receiver frame, a "tune automatically" skip button, a keyboard range-slider scan, a "did you mean" real-route suggestion built from the broken path, and a Home button on the final message.
+- Side quests (only these two): sound with a visible mute; it knows the way back (path-based suggestion).
+- Idle and tab behavior: tab-away title change and audio suspended while hidden; if the visitor lingers, the signal slowly decays and the copy gets quieter and stranger. No timed redirects, no pop-ups.
+- Sound: all synthesized with Web Audio, no audio files. Silent until the first click, visible mute, low start volume, limiter on the master bus, every cue has a visual equivalent.
+- Mobile and keyboard: touch uses press-and-drag to sweep; keyboard uses the slider. Reduced motion: static readable version, no flicker, escape link unchanged.
+- Out of scope (do not build): shared guestbook, falling-code or broken-computer visuals, other-world visuals, Three.js, Apple/iPod look-alikes, DVD-logo gag, ASCII or condensation effects.
+- Build priority: (1) 404 status + home page + first deploy, (2) loader, (3) hot-and-cold hunt, (4) fine-tune dial with beat, (5) text resolving from static, (6) path-based station variety + "did you mean", (7) polish, QA, README.
 
 ## Hard requirements (fail any = not ranked)
 1. Both a shallow missing URL (/ghost) and a nested one (/deep/lost/page) render our custom page with document status 404, on direct load and reload. Never 200, never a 302 to /404.
