@@ -113,7 +113,6 @@ export function Hunt({
   onSettle: () => void;
 }) {
   const pathname = usePathname();
-  const best = useRef(0);
   const revealedRef = useRef(false);
   const [station, setStation] = useState<Station | null>(null);
   const [routerPath, setRouterPath] = useState<string | null>(null);
@@ -206,7 +205,6 @@ export function Hunt({
 
   const sample = pointer ?? { x: 0.5, y: station?.y ?? 0.5 };
   const proximity = station && pointer ? proximityTo(sample.x, sample.y, placed.x, placed.y) : 0;
-  if (proximity > best.current) best.current = proximity;
 
   const band = warmth(proximity);
   const frequency = station ? frequencyFor(proximity, station.ceiling) : 0;
@@ -267,7 +265,7 @@ export function Hunt({
         proximity={shownProximity}
         tick={shownTick}
         pan={shownX}
-        hint={Boolean(station) && !revealed && best.current < 0.4}
+        hint={Boolean(station)}
         revealed={revealed}
         tuneDisabled={!station || revealed}
         onTuneAuto={tuneAutomatically}
