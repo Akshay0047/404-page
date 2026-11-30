@@ -893,7 +893,7 @@ html[data-pointer="on"] body * {
 
 .sound-on.is-waiting {
   box-shadow: 0 0 10px 1px color-mix(in srgb, var(--phosphor) 65%, transparent);
-  animation: sound-glow 2.6s ease-in-out infinite, sound-shake 2.2s linear infinite;
+  animation: sound-glow 2.6s ease-in-out infinite, sound-shake 0.32s linear infinite;
 }
 
 @keyframes sound-glow {
@@ -908,18 +908,17 @@ html[data-pointer="on"] body * {
 
 @keyframes sound-shake {
   0%,
-  22%,
   100% {
     transform: translateX(0);
   }
-  4%,
-  12%,
-  20% {
-    transform: translateX(-3px);
+  25% {
+    transform: translateX(-6px);
   }
-  8%,
-  16% {
-    transform: translateX(3px);
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-4px);
   }
 }
 
@@ -1930,20 +1929,30 @@ html[data-calm="1"] .echo-done .home-button {
   outline-offset: 4px;
 }
 
-.chassis .dial {
-  margin-top: 0.65rem;
-  animation: dial-slide 720ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+.dial-bay {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  scroll-margin-top: 5.25rem;
 }
 
-@keyframes dial-slide {
-  from {
-    opacity: 0;
-    transform: translateY(2.6rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.dial-bay.is-open {
+  height: auto;
+  overflow: visible;
+  opacity: 1;
+}
+
+.dial-clip {
+  min-height: 0;
+}
+
+.chassis .dial {
+  margin-top: 0.65rem;
+  transform: translateY(1rem);
+}
+
+.dial-bay.is-open .dial {
+  transform: translateY(0);
 }
 
 .chassis-foot {
@@ -1978,14 +1987,34 @@ html[data-calm="1"] .echo-done .home-button {
 @media (prefers-reduced-motion: reduce) {
   .lamp.is-weak,
   .lamp.is-flash,
-  .chassis,
-  .chassis .dial { animation: none; }
+  .chassis {
+    animation: none;
+  }
+
   .loose-wire,
-  .chassis,
-  .chassis .dial { transform: none; }
+  .chassis {
+    transform: none;
+  }
+
+  .dial-bay,
+  .dial-clip,
+  .chassis .dial {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
+    height: auto;
+    overflow: visible;
+  }
 }
 
-html[data-calm="1"] .chassis {
+html[data-calm="1"] .chassis,
+html[data-calm="1"] .dial-bay,
+html[data-calm="1"] .chassis .dial {
   animation: none;
+  transition: none;
   transform: none;
+  opacity: 1;
+  height: auto;
+  overflow: visible;
 }

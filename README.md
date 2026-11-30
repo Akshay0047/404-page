@@ -33,13 +33,30 @@ Expect `200` for `/` and `404` for missing routes (document request, not a redir
 
 ## On a missing URL
 
-A missing path is a station that signed off at 04:04. The document status is a real 404. Home stays in the top bar.
+A missing path is a station that signed off at 04:04. The document status is a real 404. Home stays in the top bar from the first paint. `/` is the live relay: KWOX, the main broadcast, and a line that tells you to type a wrong address.
 
-1. A beacon counts past 100 into 404. Skip lock-on is on screen from the start. The counter then lands on the dotted 404.
-2. START opens the receiver. The copy sits at the top of the column and stays there while the rest of it types. Turn sounds on shakes until the set is live.
-3. Move until the hidden mark is warm, then mark it, or use Tune automatically. The "move slowly" line stays on the radio.
-4. The dial locks at 40.4 MHz and the last transmission comes through.
-5. Go ahead opens a dark walk. Footprints, bone sonar rings, red walls in the shape of 404. The house is home. Reaching it shows the whole maze and a way back to `/`.
+The path is hashed. The same path is always the same station: callsign, where the missing piece sits, and which of eight last lines plays. `/ghost` is WOLD. `/deep/lost/page` is WLOW.
+
+1. A beacon counts past 100 into 404. Skip lock-on is on screen from the start. The counter then lands on the dotted 404. START opens the receiver.
+2. The copy sits at the top of the column and stays there while the rest of it types. It says the address went off the air at 04:04, wonders if sound will help, and offers the main broadcast.
+3. Turn sounds on shakes until the set is live. Mute sits on the chassis. Sound is synthesized in the browser, silent until a click, and suspended while the tab is hidden.
+4. The frequency glass starts fogged. Wipe it, or use Clear the glass. The hunt waits until some of that fog is gone.
+5. Move until the hidden mark is warm, then mark it, or use Tune automatically. The "move slowly" line stays on the radio. Touch uses a press and drag. The readout climbs as you get close.
+6. The page scrolls down to the dial. The dial fades and grows in, instead of popping on. Drag the knob, or focus it and use the arrow keys, Page Up, Page Down, Home, and End. It locks at 40.4 MHz. The beat falls to zero and the last transmission comes through.
+7. Go ahead opens a dark walk. WASD or the arrow keys. Shift, or a long drag, is a louder step and a wider ring. Alt, or a short drag, is a quieter step. Footprints, bone sonar rings, red walls in the shape of 404. A start mark sits above the feet. The house is home. Reaching it opens the whole maze and a way back to `/`. Escape leaves the walk.
+
+Calm mode, and the reduced-motion setting, keep the same exits. They drop the tear, the shake, the flicker, and the scramble. The dial and the walk appear without the long motion.
+
+## Easter eggs
+
+None of these block the way home.
+
+- Leave the tab. The title changes to "still transmitting…" and changes back when you return.
+- Sit still once the receiver is up. After about 22 seconds: "The carrier is thinner than it was." After 45: "The night desk has not left. The room has." After 70: "Still on. If you are still here, the front door is the way home." The lattice and the signal bar fade, and the headline goes quiet. A click, a move, or a key brings the room back.
+- Stay on a missing URL. About every 15 seconds the page tears. Every third tear is the long one: pieces fall for about 3 seconds, then the page settles. `/` does not tear. The dial is left out of the fall.
+- A strip on the set reads "do not touch. 04:04."
+- The walk opens on "you had a chance to turn back." The way out of the dark is labeled "turn back if ur scared."
+- On a fine pointer, a click sends a red ring from the cursor. During lock-on, rings also leave the beacon. They break where they meet type.
 
 ## 404 routing
 

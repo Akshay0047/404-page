@@ -30,6 +30,7 @@ export function Chassis({
   forceLock,
   onMhz,
   onSettle,
+  onGlass,
 }: {
   readout: string;
   callsign: string;
@@ -45,6 +46,7 @@ export function Chassis({
   forceLock: boolean;
   onMhz?: (mhz: number) => void;
   onSettle?: () => void;
+  onGlass?: () => void;
 }) {
   const { muted, toggleMute, live, waveform } = useSound();
   const rootRef = useRef<HTMLElement>(null);
@@ -70,8 +72,11 @@ export function Chassis({
   const signRef = useRef(callsign);
   const [settled, setSettled] = useState(false);
   const [spoken, setSpoken] = useState("");
+  const [dialOpen, setDialOpen] = useState(false);
   const revealedRef = useRef(revealed);
   const stationRef = useRef(station);
+  const onGlassRef = useRef(onGlass);
+  onGlassRef.current = onGlass;
 
   releasedRef.current = settled;
   onMhzRef.current = onMhz;
@@ -109,6 +114,68 @@ export function Chassis({
     mhzRef.current = forceLock ? LOCK_MHZ : dialStart(station.x);
     setSettled(forceLock);
   }, [station, forceLock]);
+
+  useEffect(() => {
+    if (!station) {
+      setDialOpen(false);
+      return;
+    }
+    const bay = rootRef.current?.querySelector(".dial-bay");
+    const dial = bay?.querySelector(".dial");
+    if (!(bay instanceof HTMLElement) || !(dial instanceof HTMLElement)) return;
+    const reduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.calm === "1";
+    const full = Math.ceil(dial.getBoundingClientRect().height + 2);
+    if (reduced || full < 8) {
+      setDialOpen(true);
+      const frame = requestAnimationFrame(() => {
+        bay.scrollIntoView({ behavior: "auto", block: "center" });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+
+    const easing = "cubic-bezier(0.16, 0.84, 0.32, 1)";
+    const reveal = bay.animate(
+      [
+        { height: "0px", opacity: 0 },
+        { height: `${full}px`, opacity: 1 },
+      ],
+      { duration: 900, easing, fill: "forwards" },
+    );
+    const rise = dial.animate(
+      [{ transform: "translateY(1rem)" }, { transform: "translateY(0px)" }],
+      { duration: 900, easing, fill: "forwards" },
+    );
+
+    const anchor = bay.getBoundingClientRect().top + window.scrollY;
+    const desired = Math.max(0, anchor + full - (window.innerHeight - 28));
+    const from = window.scrollY;
+    let frame = 0;
+    let stopped = false;
+    const started = performance.now();
+    const follow = (now: number) => {
+      const t = Math.min(1, (now - started) / 900);
+      const eased = 1 - (1 - t) ** 3;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(from + (desired - from) * eased, Math.max(0, max));
+      window.scrollTo(0, y);
+      if (!stopped && t < 1) frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+
+    reveal.finished.then(() => {
+      if (stopped) return;
+      setDialOpen(true);
+    }).catch(() => {});
+
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      reveal.cancel();
+      rise.cancel();
+    };
+  }, [station]);
 
   useEffect(() => {
     if (!revealed) return;
@@ -269,8 +336,14 @@ export function Chassis({
       }
     };
 
+    let awoke = false;
+    const awake = () => {
+      if (awoke) return;
+      awoke = true;
+      onGlassRef.current?.();
+    };
+
     const wipePath = (x: number, y: number, radius: number) => {
-      traceOn = true;
       if (!lastPtr.on) {
         stamp(x, y, radius, 1.35);
         lastPtr.x = x;
@@ -401,6 +474,7 @@ export function Chassis({
         mask.fill(1);
         writeP = 1;
         traceOn = true;
+        awake();
       } else {
         smear();
         let smearSum = 0;
@@ -593,7 +667,10 @@ export function Chassis({
       if (!traceOn && !quiet && mask.length) {
         let open = 0;
         for (let i = 0; i < mask.length; i += 1) open += mask[i] > 1 ? 1 : mask[i];
-        if (open / mask.length > smearLevel + 0.045) traceOn = true;
+        if (open / mask.length > smearLevel + 0.045) {
+          traceOn = true;
+          awake();
+        }
       }
 
       const holdClear = revealedRef.current || (releasedRef.current && wave >= 1);
@@ -743,6 +820,7 @@ export function Chassis({
         mask.fill(1);
         traceOn = true;
         root.dataset.glass = "clear";
+        awake();
       }
       arm();
     };
@@ -761,6 +839,7 @@ export function Chassis({
       mask.fill(1);
       traceOn = true;
       root.dataset.glass = "clear";
+      awake();
     };
     root.addEventListener("deadair-clear", clearGlass);
 
@@ -820,7 +899,11 @@ export function Chassis({
         </div>
       </div>
       {station ? (
-        <FineTune station={station} forceLock={forceLock} onMhz={onDialMhz} onSettle={onDialSettle} />
+        <div className={dialOpen ? "dial-bay is-open" : "dial-bay"}>
+          <div className="dial-clip">
+            <FineTune station={station} forceLock={forceLock} onMhz={onDialMhz} onSettle={onDialSettle} />
+          </div>
+        </div>
       ) : null}
       {hint ? <p className="hint">Move slowly. The signal is closer to the warm side.</p> : null}
       <div className="chassis-foot">

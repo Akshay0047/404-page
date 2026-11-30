@@ -120,7 +120,10 @@ export function Hunt({
   const [revealed, setRevealed] = useState(false);
   const [frozen, setFrozen] = useState<{ readout: string; proximity: number; x: number } | null>(null);
   const [spot, setSpot] = useState<Point | null>(null);
+  const [glassReady, setGlassReady] = useState(false);
   const spotRef = useRef<Point>({ x: 0.5, y: 0.5 });
+  const glassReadyRef = useRef(false);
+  glassReadyRef.current = glassReady;
 
   const placed = spot ?? (station ? { x: station.x, y: station.y } : { x: 0.5, y: 0.5 });
   spotRef.current = placed;
@@ -180,6 +183,7 @@ export function Hunt({
       ) {
         return;
       }
+      if (!glassReadyRef.current) return;
       pending = {
         x: event.clientX / window.innerWidth,
         y: event.clientY / window.innerHeight,
@@ -204,23 +208,30 @@ export function Hunt({
   }, [active, station]);
 
   const sample = pointer ?? { x: 0.5, y: station?.y ?? 0.5 };
-  const proximity = station && pointer ? proximityTo(sample.x, sample.y, placed.x, placed.y) : 0;
+  const hunting = glassReady && Boolean(station && pointer);
+  const proximity = hunting ? proximityTo(sample.x, sample.y, placed.x, placed.y) : 0;
 
   const band = warmth(proximity);
   const frequency = station ? frequencyFor(proximity, station.ceiling) : 0;
 
   useEffect(() => {
     const root = document.documentElement;
+    if (!glassReady) {
+      root.dataset.hunt = "cold";
+      return () => {
+        delete root.dataset.hunt;
+      };
+    }
     root.dataset.hunt = revealed || band === "hot" ? "hot" : band;
     return () => {
       delete root.dataset.hunt;
     };
-  }, [band, revealed]);
+  }, [band, revealed, glassReady]);
   useEffect(() => {
-    if (revealed) return;
+    if (revealed || !glassReady) return;
     onSweep?.(proximity, sample.x);
-  }, [onSweep, proximity, sample.x, revealed]);
-  const readout = frozen ? frozen.readout : station && pointer ? frequency.toFixed(1) : "00.0";
+  }, [onSweep, proximity, sample.x, revealed, glassReady]);
+  const readout = frozen ? frozen.readout : hunting ? frequency.toFixed(1) : "00.0";
   const shownProximity = frozen ? frozen.proximity : proximity;
   const shownX = frozen ? frozen.x : sample.x;
   const shownTick = 1 - (tickMs(shownProximity) - tickMs(1)) / (tickMs(0) - tickMs(1));
@@ -246,7 +257,7 @@ export function Hunt({
 
   return (
     <div className="hunt" data-pathname={routerPath ?? ""}>
-      {station && active && !revealed && spot ? (
+      {station && active && glassReady && !revealed && spot ? (
         <button
           type="button"
           className={band === "hot" ? "hidden-mark is-hot" : "hidden-mark"}
@@ -265,14 +276,15 @@ export function Hunt({
         proximity={shownProximity}
         tick={shownTick}
         pan={shownX}
-        hint={Boolean(station)}
+        hint={Boolean(station) && glassReady}
         revealed={revealed}
-        tuneDisabled={!station || revealed}
+        tuneDisabled={!station || revealed || !glassReady}
         onTuneAuto={tuneAutomatically}
         station={found}
         forceLock={forceLock}
         onMhz={onMhz}
         onSettle={onSettle}
+        onGlass={() => setGlassReady(true)}
       />
     </div>
   );
