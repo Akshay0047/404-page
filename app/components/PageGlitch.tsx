@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const WAIT = 15000;
 const BURST = 640;
 const MAIN_BURST = 1100;
-const BROKEN = 5000;
+const BROKEN = 3000;
 const PIECES = [
   ".page-layer :is(h1, h2, h3, p, a, button, label, svg, canvas, img, .glass, .gauge, .tower, .lamp, .screw, .screw-hole, .loose-wire, .tape-label, .matrix-gate, .receiver-bar, .bar-signal, .hidden-mark, .gate-burst)",
   ".antenna-ping",

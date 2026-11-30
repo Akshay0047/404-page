@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { MAZE_HOUSE, MAZE_START, mazeWalk, mazeWall } from "../lib/echo-maze";
+import { MAZE_CELL, MAZE_H, MAZE_HOUSE, MAZE_START, MAZE_W, mazeWalk, mazeWall } from "../lib/echo-maze";
 import { echoReturn, echoStep, setEchoMuted, stopEchoAudio } from "../lib/echo-audio";
 
 type Power = "quiet" | "normal" | "loud";
@@ -44,6 +44,57 @@ function slide(fromX: number, fromY: number, x: number, y: number) {
   if (!blocked(x, fromY)) return { x, y: fromY };
   if (!blocked(fromX, y)) return { x: fromX, y };
   return { x: fromX, y: fromY };
+}
+
+type MazeView = {
+  plate: HTMLCanvasElement;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+};
+
+let mazeView: MazeView | null = null;
+
+function revealMaze(): MazeView {
+  if (mazeView) return mazeView;
+  const plate = document.createElement("canvas");
+  plate.width = MAZE_W;
+  plate.height = MAZE_H;
+  const context = plate.getContext("2d");
+  let minX = MAZE_W;
+  let minY = MAZE_H;
+  let maxX = 0;
+  let maxY = 0;
+  if (context) {
+    const image = context.createImageData(MAZE_W, MAZE_H);
+    const data = image.data;
+    for (let gy = 0; gy < MAZE_H; gy += 1) {
+      for (let gx = 0; gx < MAZE_W; gx += 1) {
+        const x = gx * MAZE_CELL + MAZE_CELL / 2;
+        const y = gy * MAZE_CELL + MAZE_CELL / 2;
+        if (!mazeWall(x, y)) continue;
+        minX = Math.min(minX, gx);
+        minY = Math.min(minY, gy);
+        maxX = Math.max(maxX, gx);
+        maxY = Math.max(maxY, gy);
+        const pixel = (gy * MAZE_W + gx) * 4;
+        data[pixel] = 255;
+        data[pixel + 1] = 70;
+        data[pixel + 2] = 74;
+        data[pixel + 3] = 235;
+      }
+    }
+    context.putImageData(image, 0, 0);
+  }
+  mazeView = {
+    plate,
+    minX: minX * MAZE_CELL,
+    minY: minY * MAZE_CELL,
+    maxX: (maxX + 1) * MAZE_CELL,
+    maxY: (maxY + 1) * MAZE_CELL,
+  };
+  return mazeView;
 }
 
 export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void }) {
@@ -134,14 +185,16 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
     if (!ctx) return;
     const keys = keysRef.current;
     const pointer = { x: 0, y: 0, down: false };
-    const player = { x: MAZE_START.x, y: MAZE_START.y, face: -Math.PI / 2 };
+    const player = { x: MAZE_START.x, y: MAZE_START.y, face: Math.PI / 2 };
     const pulses: Pulse[] = [];
     let travel = 0;
     let stepped = false;
     let reveal = 0;
     let won = false;
+    let wonAt = 0;
     let last = performance.now();
     let frame = 0;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.calm === "1";
 
     const emit = (power: Power) => {
       const spec = POWERS[power];
@@ -234,16 +287,44 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
         const home = Math.hypot(player.x - MAZE_HOUSE.x, player.y - MAZE_HOUSE.y);
         if (home < 20) {
           won = true;
+          wonAt = now;
           phaseRef.current = "done";
           setPhase("done");
           emit("loud");
+          revealMaze();
         }
       }
 
+      const zoomT = won ? (reduced ? 1 : Math.min(1, (now - wonAt) / 1600)) : 0;
+      const zoom = 1 - (1 - zoomT) ** 3;
+      const playScale = scale;
+      let camX = player.x;
+      let camY = player.y;
+      let viewScale = playScale;
+      if (zoom > 0) {
+        const map = revealMaze();
+        const spanX = Math.max(1, map.maxX - map.minX);
+        const spanY = Math.max(1, map.maxY - map.minY);
+        const fit = Math.min((width * 0.86) / spanX, (height * 0.62) / spanY);
+        camX = player.x + ((map.minX + map.maxX) / 2 - player.x) * zoom;
+        camY = player.y + ((map.minY + map.maxY) / 2 - player.y) * zoom;
+        viewScale = playScale + (fit - playScale) * zoom;
+      }
+
       const toScreen = (x: number, y: number) => ({
-        x: width / 2 + (x - player.x) * scale,
-        y: height / 2 + (y - player.y) * scale,
+        x: width / 2 + (x - camX) * viewScale,
+        y: height / 2 + (y - camY) * viewScale,
       });
+
+      if (zoom > 0.02) {
+        const map = revealMaze();
+        const origin = toScreen(0, 0);
+        ctx.save();
+        ctx.globalAlpha = zoom;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(map.plate, origin.x, origin.y, MAZE_W * MAZE_CELL * viewScale, MAZE_H * MAZE_CELL * viewScale);
+        ctx.restore();
+      }
 
       for (let p = pulses.length - 1; p >= 0; p -= 1) {
         const pulse = pulses[p];
@@ -264,8 +345,8 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
             if (ringRadius > pulse.hits[i].dist - 3) continue;
             if ((i + ring) % 2 !== 0) continue;
             const angle = (i / pulse.hits.length) * Math.PI * 2;
-            const px = Math.cos(angle) * ringRadius * scale;
-            const py = Math.sin(angle) * ringRadius * scale;
+            const px = Math.cos(angle) * ringRadius * viewScale;
+            const py = Math.sin(angle) * ringRadius * viewScale;
             ctx.moveTo(px, py);
             ctx.arc(px, py, 1.1, 0, Math.PI * 2);
           }
@@ -284,8 +365,8 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
           const wy = pulse.y + Math.sin(angle) * hit.dist;
           if (Math.hypot(wx - MAZE_HOUSE.x, wy - MAZE_HOUSE.y) < 34) reveal = Math.max(reveal, life);
           const spot = toScreen(wx, wy);
-          const tx = -Math.sin(angle) * 7 * scale;
-          const ty = Math.cos(angle) * 7 * scale;
+          const tx = -Math.sin(angle) * 7 * viewScale;
+          const ty = Math.cos(angle) * 7 * viewScale;
           ctx.strokeStyle = hit.red ? `rgba(255, 70, 74, ${life})` : `rgba(244, 241, 234, ${life * 0.9})`;
           ctx.lineWidth = hit.red ? 2.2 : 1.4;
           ctx.beginPath();
@@ -324,9 +405,30 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
         ctx.restore();
       }
 
+      const start = toScreen(MAZE_START.x, MAZE_START.y);
+      ctx.save();
+      ctx.fillStyle = "rgba(244, 241, 234, 0.92)";
+      ctx.strokeStyle = "rgba(244, 241, 234, 0.92)";
+      ctx.lineWidth = 1.25;
+      ctx.font = `${Math.max(12, Math.round(5.2 * viewScale))}px "IBM Plex Mono", ui-monospace, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("start", start.x, start.y - 36);
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y - 32);
+      ctx.lineTo(start.x, start.y - 16);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y - 10);
+      ctx.lineTo(start.x - 5, start.y - 18);
+      ctx.lineTo(start.x + 5, start.y - 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
       const feet = toScreen(player.x, player.y);
       const homeDist = Math.hypot(MAZE_HOUSE.x - player.x, MAZE_HOUSE.y - player.y);
-      if (homeDist > 28) {
+      if (!won && homeDist > 28) {
         const aim = Math.atan2(MAZE_HOUSE.y - player.y, MAZE_HOUSE.x - player.x);
         ctx.save();
         ctx.translate(feet.x, feet.y);
@@ -392,6 +494,7 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       ) : null}
       {phase === "done" ? (
         <div className="echo-done">
+          <p className="echo-congrats">Congrats you found your way back</p>
           <Link className="home-button" href="/">
             Back to the main broadcast
           </Link>

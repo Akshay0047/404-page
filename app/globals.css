@@ -59,7 +59,7 @@ html.is-glitching.is-main .page-glitch {
 }
 
 html.is-broken .glitch-piece {
-  animation: text-fall 5s linear both;
+  animation: text-fall 3s linear both;
   transform-origin: 18% 36%;
 }
 
@@ -74,7 +74,7 @@ html.is-broken .is-shard {
   pointer-events: none;
   overflow: hidden;
   clip-path: inset(52% 0 0 0);
-  animation: shard-fall 5s linear both;
+  animation: shard-fall 3s linear both;
 }
 
 @keyframes text-fall {
@@ -1453,11 +1453,34 @@ html[data-calm="1"] .is-arriving {
 
 .echo-done {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12vh;
+  left: 1rem;
+  right: 1rem;
+  bottom: 8vh;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.echo-congrats {
+  margin: 0;
+  color: #f4f1ea;
+  font-family: var(--font-mono), ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  animation: echo-home-in 1.6s ease forwards, echo-home-blink 1.6s ease-in-out 1.6s 2;
+}
+
+.echo-done .home-button {
+  animation: echo-shake 0.42s linear 8;
+}
+
+@keyframes echo-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
 }
 
 .echo-guide {
@@ -1507,11 +1530,15 @@ html[data-calm="1"] .is-arriving {
 @media (prefers-reduced-motion: reduce) {
   .echo-shell.is-dim { animation: none; opacity: 1; }
   .echo-home-line,
-  .echo-move { animation: none; opacity: 1; }
+  .echo-move,
+  .echo-congrats,
+  .echo-done .home-button { animation: none; opacity: 1; }
 }
 
 html[data-calm="1"] .echo-home-line,
-html[data-calm="1"] .echo-move {
+html[data-calm="1"] .echo-move,
+html[data-calm="1"] .echo-congrats,
+html[data-calm="1"] .echo-done .home-button {
   animation: none;
   opacity: 1;
 }
