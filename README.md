@@ -38,12 +38,12 @@ A missing path is a station that signed off at 04:04. The document status is a r
 The path is hashed. The same path is always the same station: callsign, where the missing piece sits, and which of eight last lines plays. `/ghost` is WOLD. `/deep/lost/page` is WLOW.
 
 1. A beacon counts past 100 into 404. Skip lock-on is on screen from the start. The counter then lands on the dotted 404. START opens the receiver.
-2. The copy sits at the top of the column and stays there while the rest of it types. It says the address went off the air at 04:04, wonders if sound will help, and offers the main broadcast.
+2. The copy sits at the top of the column and stays there while the rest of it types. A click while it is still typing prints the rest at once. It says the address went off the air at 04:04, wonders if sound will help, and offers the main broadcast.
 3. Turn sounds on shakes until the set is live. Mute sits on the chassis. Sound is synthesized in the browser, silent until a click, and suspended while the tab is hidden.
 4. The frequency glass starts fogged. Wipe it, or use Clear the glass. The hunt waits until some of that fog is gone.
-5. Move until the hidden mark is warm, then mark it, or use Tune automatically. The "move slowly" line stays on the radio. Touch uses a press and drag. The readout climbs as you get close.
+5. On a laptop the mark stays hidden until you are close. On a phone it is a small dot. Drag a finger toward it, or tap it. Tune automatically also finds it. The "move slowly" line stays on the radio.
 6. The page scrolls down to the dial. The dial fades and grows in, instead of popping on. Drag the knob, or focus it and use the arrow keys, Page Up, Page Down, Home, and End. It locks at 40.4 MHz. The beat falls to zero and the last transmission comes through.
-7. Go ahead opens a dark walk. WASD or the arrow keys. Shift, or a long drag, is a louder step and a wider ring. Alt, or a short drag, is a quieter step. Footprints, bone sonar rings, red walls in the shape of 404. A start mark sits above the feet. The house is home. Reaching it opens the whole maze and a way back to `/`. Escape leaves the walk.
+7. Go ahead opens a dark walk. WASD, the arrow keys, or a click. You can walk back to the start. You cannot pass it. Shift, or a long drag, is a louder step. Alt, or a short drag, is quieter. The house is home. Escape leaves the walk.
 
 Calm mode, and the reduced-motion setting, keep the same exits. They drop the tear, the shake, the flicker, and the scramble. The dial and the walk appear without the long motion.
 

@@ -6,7 +6,7 @@ Honest disclosure for the haX.baby 404 Hackathon. Updated as we build.
 | Tool | What it was used for |
 | --- | --- |
 | Cursor (AI agent) | Phases 1–5, the lattice gate, the dial hold, the 15-second tear, the ink selection, and the receiver chassis (fogged glass, meters, socket). The glass mist, wipe, and rain drips take the idea of a condensation effect. The drawing is original canvas code: no WebGL, no photographs, and no copied shader. |
-| Cursor agent (Grok) | The walk home (red walls from the dotted 404 map, the start mark, the zoom-out at the house), landing the lock-on 404 on the lattice, the 3-second main tear, keeping the hunt hint on the radio, pinning the receiver copy to the top, the Turn sounds on shake, holding the hunt until the glass is wiped, scrolling to the dial as it fades in, and the README pass that lists the controls and the easter eggs. |
+| Cursor agent (Grok) | The walk home (red walls from the dotted 404 map, the start mark, the zoom-out at the house), landing the lock-on 404 on the lattice, the 3-second main tear, keeping the hunt hint on the radio, pinning the receiver copy to the top, the Turn sounds on shake, holding the hunt until the glass is wiped, scrolling to the dial as it fades in, and the README pass that lists the controls and the easter eggs. Also the phone hunt, finishing the typed copy on a click, click-to-walk, and the start line in the maze. |
 | Claude (claude.ai) | Planning, tooling setup, brainstorming and reviewing ideas |
 | Agent skills: Taste Skill, antislop, web-design-guidelines, Playwright CLI | Design guidance, copy/UI filtering, accessibility and browser checks |
 
