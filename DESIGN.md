@@ -37,7 +37,7 @@ Loaded with `next/font/google` in `app/layout.tsx`. Archivo Narrow for display, 
 **Rejected for this world:** Bebas Neue and Oswald (overused in AI layouts), Share Tech Mono (too sci-fi HUD), Space Grotesk as display (too startup-default).
 
 ## Layout
-- A receiver front panel, not a centered error card. The tower and signal field sit left or top, the readout and controls anchor the lower area, the explanation and Home link are always in view.
+- A receiver front panel, not a centered error card. The tower sits on the left. The explanation starts at the top of the column and stays there while the rest of the copy and the radio come in under it. Home stays in the frame.
 - 1440px: asymmetric panel layout. 360px: single column, panel stacks, controls reachable with the thumb, no horizontal scroll.
 - Home link: persistent, in the frame, never covered by an overlay, working in a fresh tab.
 
@@ -64,7 +64,7 @@ Drafts (to be sharpened with antislop-copywriting; the path and callsign are fil
 - Headline: "Nothing is broadcasting at {path}."
 - Explanation: "That address went off air at 04:04 and has not come back. The page you wanted is gone, or was never here."
 - Primary escape link: "Back to the main broadcast"
-- Hint after about 10 seconds with no progress: "Move slowly. The signal is closer to the warm side."
+- Hint, on the radio for the whole hunt: "Move slowly. The signal is closer to the warm side."
 - Skip control: "Tune automatically"
 - Transmission fragments (6-8 total, each under about 25 words, each ends by pointing home). Example seeds:
   - "This is the night desk. If you can hear this, the lights are still on somewhere. The way back is the front door."
