@@ -31,6 +31,42 @@ function valueAt(elapsed: number) {
   return 100 + t * 304;
 }
 
+function digitInk(el: HTMLElement) {
+  const style = getComputedStyle(el);
+  const text = (el.textContent || "").replace(/\s+/g, "") || "404";
+  const box = el.getBoundingClientRect();
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return box;
+  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  ctx.letterSpacing = style.letterSpacing;
+  const metrics = ctx.measureText(text);
+  const inkW = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+  const inkH = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  if (inkW < 2 || inkH < 2) return box;
+
+  const host = document.createElement("span");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;white-space:pre;";
+  host.style.font = ctx.font;
+  host.style.letterSpacing = style.letterSpacing;
+  host.style.lineHeight = style.lineHeight;
+  host.textContent = text;
+  const mark = document.createElement("span");
+  mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;";
+  host.append(mark);
+  document.body.append(host);
+  const baseline = mark.getBoundingClientRect().top - host.getBoundingClientRect().top;
+  host.remove();
+
+  return new DOMRect(
+    box.left - metrics.actualBoundingBoxLeft,
+    box.top + baseline - metrics.actualBoundingBoxAscent,
+    inkW,
+    inkH,
+  );
+}
+
 function formatPath(pathname: string) {
   if (!pathname) return "this frequency";
   try {
@@ -69,10 +105,12 @@ function ReceiverCopy({
   pathLabel,
   active,
   reduced,
+  onDone,
 }: {
   pathLabel: string;
   active: boolean;
   reduced: boolean;
+  onDone: () => void;
 }) {
   const headline = `Nothing is broadcasting at ${pathLabel}.`;
   const explain =
@@ -107,6 +145,11 @@ function ReceiverCopy({
     timer = window.setTimeout(step, 28);
     return () => window.clearTimeout(timer);
   }, [active, reduced, total]);
+
+  useEffect(() => {
+    if (!active || count < total) return;
+    onDone();
+  }, [active, count, total, onDone]);
 
   const take = (index: number) => {
     const start = lengths.slice(0, index).reduce((sum, length) => sum + length, 0);
@@ -162,6 +205,8 @@ export function DeadAir() {
   const [idle, setIdle] = useState(0);
   const [deskOn, setDeskOn] = useState(false);
   const [deskSeen, setDeskSeen] = useState(false);
+  const [copyDone, setCopyDone] = useState(false);
+  const markCopy = useCallback(() => setCopyDone(true), []);
   const skipped = useRef(false);
   const skipTimer = useRef(0);
   const acted = useRef(0);
@@ -347,29 +392,47 @@ export function DeadAir() {
         return;
       }
 
-      const dx = left + width / 2 - (from.left + from.width / 2);
-      const dy = top + height / 2 - (from.top + from.height / 2);
-      const scale = Math.max(0.45, Math.min(1.35, width / from.width));
+      const glyph = digitInk(counter);
+      if (glyph.width < 2 || glyph.height < 2) {
+        if (attempt > 20) {
+          finish();
+          return;
+        }
+        raf = requestAnimationFrame(() => fly(attempt + 1));
+        return;
+      }
+
+      const dx = left + width / 2 - (glyph.left + glyph.width / 2);
+      const dy = top + height / 2 - (glyph.top + glyph.height / 2);
+      const scaleX = width / glyph.width;
+      const scaleY = height / glyph.height;
+      const originX = glyph.left - from.left + glyph.width / 2;
+      const originY = glyph.top - from.top + glyph.height / 2;
       counter.style.position = "fixed";
       counter.style.left = `${from.left}px`;
       counter.style.top = `${from.top}px`;
-      counter.style.width = `${from.width}px`;
       counter.style.margin = "0";
       counter.style.zIndex = "8";
-      counter.style.transformOrigin = "center center";
+      counter.style.transformOrigin = `${originX}px ${originY}px`;
 
       const duration = 980;
       const start = performance.now();
       const step = (now: number) => {
         if (cancelled) return;
         const t = Math.min(1, (now - start) / duration);
-        const e = 1 - (1 - t) ** 3;
-        counter.style.transform = `translate(${dx * e}px, ${dy * e}px) scale(${1 + (scale - 1) * e})`;
-        counter.style.opacity = String(t < 0.58 ? 1 : 1 - (t - 0.58) / 0.42);
+        const move = Math.min(1, t / 0.72);
+        const e = 1 - (1 - move) ** 3;
+        const sx = 1 + (scaleX - 1) * e;
+        const sy = 1 + (scaleY - 1) * e;
+        counter.style.transform = `translate(${dx * e}px, ${dy * e}px) scale(${sx}, ${sy})`;
+        counter.style.opacity = String(t < 0.78 ? 1 : 1 - (t - 0.78) / 0.22);
         const inkT = Math.min(1, Math.max(0, (t - 0.22) / 0.7));
         setInk(1 - (1 - inkT) ** 2);
         if (t < 1) raf = requestAnimationFrame(step);
-        else finish();
+        else {
+          counter.style.opacity = "0";
+          finish();
+        }
       };
       raf = requestAnimationFrame(step);
     };
@@ -438,29 +501,33 @@ export function DeadAir() {
           <TowerMark className="tower" />
         </div>
         <div className="panel-body">
-          <ReceiverCopy pathLabel={pathLabel} active={deskSeen} reduced={reducedMotion === true} />
+          <ReceiverCopy pathLabel={pathLabel} active={deskSeen} reduced={reducedMotion === true} onDone={markCopy} />
           {idle > 0 ? <p className="idle-line">{IDLE_LINES[idle]}</p> : null}
-          <Hunt
-            active={ready && live && deskOn}
-            onSweep={onSweep}
-            onReveal={onReveal}
-            onSkip={onSkip}
-            found={found}
-            forceLock={forceLock}
-            onMhz={onMhz}
-            onSettle={hold}
-          />
-          <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
-            {live ? null : (
-              <button className="enable" type="button" onClick={enable}>
-                Enable receiver
-              </button>
-            )}
-          </div>
-          {live ? (
-            <p className="enable-note">
-              {muted ? "The set is live. The speaker is off." : "The set is live."}
-            </p>
+          {copyDone ? (
+            <>
+              <Hunt
+                active={ready && live && deskOn}
+                onSweep={onSweep}
+                onReveal={onReveal}
+                onSkip={onSkip}
+                found={found}
+                forceLock={forceLock}
+                onMhz={onMhz}
+                onSettle={hold}
+              />
+              <div className="receiver-controls" data-receiver={live ? (muted ? "muted" : "on") : "silent"}>
+                {live ? null : (
+                  <button className="enable" type="button" onClick={enable}>
+                    Enable receiver
+                  </button>
+                )}
+              </div>
+              {live ? (
+                <p className="enable-note">
+                  {muted ? "The set is live. The speaker is off." : "The set is live."}
+                </p>
+              ) : null}
+            </>
           ) : null}
         </div>
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 const WAIT = 15000;
 const BURST = 640;
@@ -22,7 +23,11 @@ function asPiece(node: Element): Piece | null {
 }
 
 export function PageGlitch() {
+  const path = usePathname();
+  const missing = path !== "/";
+
   useEffect(() => {
+    if (!missing) return;
     const root = document.documentElement;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let waitTimer = 0;
@@ -155,7 +160,8 @@ export function PageGlitch() {
       window.removeEventListener("deadair-calm", pause);
       root.style.removeProperty("--glitch-y");
     };
-  }, []);
+  }, [missing]);
 
+  if (!missing) return null;
   return <div className="page-glitch" aria-hidden="true" />;
 }

@@ -120,7 +120,6 @@ export function Hunt({
   const [pointer, setPointer] = useState<Point | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [frozen, setFrozen] = useState<{ readout: string; proximity: number; x: number } | null>(null);
-  const [hint, setHint] = useState(false);
   const [spot, setSpot] = useState<Point | null>(null);
   const spotRef = useRef<Point>({ x: 0.5, y: 0.5 });
 
@@ -205,14 +204,6 @@ export function Hunt({
     };
   }, [active, station]);
 
-  useEffect(() => {
-    if (!active || !station || revealed) return;
-    const id = window.setTimeout(() => {
-      if (best.current < 0.4) setHint(true);
-    }, 10000);
-    return () => window.clearTimeout(id);
-  }, [active, station, revealed]);
-
   const sample = pointer ?? { x: 0.5, y: station?.y ?? 0.5 };
   const proximity = station && pointer ? proximityTo(sample.x, sample.y, placed.x, placed.y) : 0;
   if (proximity > best.current) best.current = proximity;
@@ -245,7 +236,6 @@ export function Hunt({
       x: sample.x,
     });
     setRevealed(true);
-    setHint(false);
     onReveal?.(station);
   }
 
@@ -277,7 +267,7 @@ export function Hunt({
         proximity={shownProximity}
         tick={shownTick}
         pan={shownX}
-        hint={hint && !revealed}
+        hint={Boolean(station) && !revealed && best.current < 0.4}
         revealed={revealed}
         tuneDisabled={!station || revealed}
         onTuneAuto={tuneAutomatically}

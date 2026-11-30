@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { MAZE_HOUSE, MAZE_START, mazeRed, mazeWalk, mazeWall } from "../lib/echo-maze";
+import { MAZE_HOUSE, MAZE_START, mazeWalk, mazeWall } from "../lib/echo-maze";
 import { echoReturn, echoStep, setEchoMuted, stopEchoAudio } from "../lib/echo-audio";
 
 type Power = "quiet" | "normal" | "loud";
@@ -23,7 +23,7 @@ function cast(x: number, y: number, angle: number, range: number): Hit {
   for (let dist = 8; dist <= range; dist += step) {
     const px = x + Math.cos(angle) * dist;
     const py = y + Math.sin(angle) * dist;
-    if (mazeWall(px, py) || !mazeWalk(px, py)) return { dist, red: mazeRed(px, py) };
+    if (mazeWall(px, py) || !mazeWalk(px, py)) return { dist, red: true };
   }
   return { dist: range, red: false };
 }
@@ -54,6 +54,7 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
   const [buttonOpacity, setButtonOpacity] = useState(0);
   const shell = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const keysRef = useRef(new Set<string>());
   const phaseRef = useRef<Phase>("dim");
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
@@ -68,6 +69,25 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     document.documentElement.dataset.echo = "1";
+    const keys = keysRef.current;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        exitRef.current();
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key) || event.key === "Shift" || event.key === "Alt") {
+        event.preventDefault();
+        keys.add(event.key === "Shift" ? "shift" : event.key === "Alt" ? "alt" : key);
+      }
+    };
+    const onUp = (event: KeyboardEvent) => {
+      keys.delete(event.key.toLowerCase());
+      if (event.key === "Shift") keys.delete("shift");
+      if (event.key === "Alt") keys.delete("alt");
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onUp);
     let frame = 0;
     const started = performance.now();
     const tick = (now: number) => {
@@ -95,6 +115,9 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       cancelAnimationFrame(frame);
       document.body.style.overflow = previous;
       delete document.documentElement.dataset.echo;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onUp);
+      keys.clear();
       stopEchoAudio();
     };
   }, []);
@@ -109,11 +132,12 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
     if (!surface) return;
     const ctx = surface.getContext("2d");
     if (!ctx) return;
-    const keys = new Set<string>();
+    const keys = keysRef.current;
     const pointer = { x: 0, y: 0, down: false };
     const player = { x: MAZE_START.x, y: MAZE_START.y, face: -Math.PI / 2 };
     const pulses: Pulse[] = [];
     let travel = 0;
+    let stepped = false;
     let reveal = 0;
     let won = false;
     let last = performance.now();
@@ -138,23 +162,6 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       echoReturn(nearest / spec.speed, nearestRed);
     };
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        exitRef.current();
-        return;
-      }
-      if (phaseRef.current !== "play") return;
-      const key = event.key.toLowerCase();
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift", "alt"].includes(key) || event.key === "Shift" || event.key === "Alt") {
-        event.preventDefault();
-        keys.add(event.key === "Shift" ? "shift" : event.key === "Alt" ? "alt" : key);
-      }
-    };
-    const onUp = (event: KeyboardEvent) => {
-      keys.delete(event.key.toLowerCase());
-      if (event.key === "Shift") keys.delete("shift");
-      if (event.key === "Alt") keys.delete("alt");
-    };
     const onDown = (event: PointerEvent) => {
       if (phaseRef.current !== "play") return;
       pointer.down = true;
@@ -170,8 +177,6 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       pointer.down = false;
     };
 
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onUp);
     surface.addEventListener("pointerdown", onDown);
     surface.addEventListener("pointermove", onMove);
     surface.addEventListener("pointerup", onPointerUp);
@@ -219,7 +224,8 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
             player.x = next.x;
             player.y = next.y;
             travel += moved;
-            if (travel >= spec.stride) {
+            if (!stepped || travel >= spec.stride) {
+              stepped = true;
               travel = 0;
               emit(power);
             }
@@ -270,7 +276,7 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
 
         for (let i = 0; i < pulse.hits.length; i += 1) {
           const hit = pulse.hits[i];
-          if (radius < hit.dist) continue;
+          if (!hit.red || radius < hit.dist) continue;
           const life = 1 - (radius - hit.dist) / (pulse.speed * 1.15);
           if (life <= 0) continue;
           const angle = (i / pulse.hits.length) * Math.PI * 2;
@@ -356,8 +362,6 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onUp);
       surface.removeEventListener("pointerdown", onDown);
       surface.removeEventListener("pointermove", onMove);
       surface.removeEventListener("pointerup", onPointerUp);

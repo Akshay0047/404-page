@@ -822,6 +822,7 @@ export function Chassis({
       {station ? (
         <FineTune station={station} forceLock={forceLock} onMhz={onDialMhz} onSettle={onDialSettle} />
       ) : null}
+      {hint ? <p className="hint">Move slowly. The signal is closer to the warm side.</p> : null}
       <div className="chassis-foot">
         <button className="tune" type="button" onClick={onTuneAuto} disabled={tuneDisabled}>
           {revealed ? "Tuned" : "Tune automatically"}
@@ -833,7 +834,6 @@ export function Chassis({
           {muted ? "Unmute" : "Mute"}
         </button>
       </div>
-      {hint ? <p className="hint">Move slowly. The signal is closer to the warm side.</p> : null}
     </section>
   );
 }
