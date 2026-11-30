@@ -132,7 +132,16 @@ function ReceiverCopy({
     }
     let i = 0;
     let timer = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", finish, true);
+      setCount(total);
+    };
     const step = () => {
+      if (done) return;
       if (document.hidden) {
         timer = window.setTimeout(step, 200);
         return;
@@ -140,10 +149,16 @@ function ReceiverCopy({
       i += 1;
       setCount(i);
       if (i < total) timer = window.setTimeout(step, 28);
+      else finish();
     };
     setCount(0);
     timer = window.setTimeout(step, 28);
-    return () => window.clearTimeout(timer);
+    window.addEventListener("pointerdown", finish, true);
+    return () => {
+      done = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", finish, true);
+    };
   }, [active, reduced, total]);
 
   useEffect(() => {
