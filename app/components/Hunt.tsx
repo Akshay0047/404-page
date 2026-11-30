@@ -86,6 +86,41 @@ function avoidRadio(x: number, y: number, radio: DOMRect | null, bar: DOMRect | 
   return { x: parked.x / vw, y: parked.y / vh };
 }
 
+function phoneHunt() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches
+  );
+}
+
+function phoneSpot(nx: number, ny: number, bar: DOMRect | null): Point {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const top = (bar && bar.height > 2 ? bar.bottom : 56) + 28;
+  const bottom = vh - 96;
+  const left = 36;
+  const right = vw - 36;
+  const span = Math.max(64, bottom - top);
+  const x = left + Math.min(1, Math.max(0, nx)) * (right - left);
+  const y = top + Math.min(1, Math.max(0, ny)) * span;
+  return { x: x / vw, y: y / vh };
+}
+
+function huntProximity(sample: Point, spot: Point) {
+  if (!phoneHunt()) return proximityTo(sample.x, sample.y, spot.x, spot.y);
+  const dx = (sample.x - spot.x) * window.innerWidth;
+  const dy = (sample.y - spot.y) * window.innerHeight;
+  const reach = Math.max(200, Math.min(window.innerWidth, window.innerHeight) * 0.62);
+  return Math.max(0, Math.min(1, 1 - Math.hypot(dx, dy) / reach));
+}
+
+function huntWarmth(proximity: number) {
+  if (!phoneHunt()) return warmth(proximity);
+  if (proximity >= 0.7) return "hot" as const;
+  if (proximity >= 0.28) return "warm" as const;
+  return "cold" as const;
+}
+
 function resolvedPath(pathname: string | null): string {
   if (pathname && pathname !== "/_not-found") return pathname;
   if (typeof window === "undefined") return "";
@@ -121,6 +156,7 @@ export function Hunt({
   const [frozen, setFrozen] = useState<{ readout: string; proximity: number; x: number } | null>(null);
   const [spot, setSpot] = useState<Point | null>(null);
   const [glassReady, setGlassReady] = useState(false);
+  const [coarse, setCoarse] = useState(false);
   const spotRef = useRef<Point>({ x: 0.5, y: 0.5 });
   const glassReadyRef = useRef(false);
   glassReadyRef.current = glassReady;
@@ -133,18 +169,21 @@ export function Hunt({
     const place = () => {
       const radio = document.querySelector(".chassis");
       const bar = document.querySelector(".receiver-bar");
-      const next = avoidRadio(
-        station.x,
-        station.y,
-        radio instanceof HTMLElement ? radio.getBoundingClientRect() : null,
-        bar instanceof HTMLElement ? bar.getBoundingClientRect() : null,
-      );
+      const barRect = bar instanceof HTMLElement ? bar.getBoundingClientRect() : null;
+      const next = coarse
+        ? phoneSpot(station.x, station.y, barRect)
+        : avoidRadio(
+            station.x,
+            station.y,
+            radio instanceof HTMLElement ? radio.getBoundingClientRect() : null,
+            barRect,
+          );
       setSpot((prev) => (prev && Math.abs(prev.x - next.x) < 0.004 && Math.abs(prev.y - next.y) < 0.004 ? prev : next));
     };
     place();
     const later = window.requestAnimationFrame(place);
     window.addEventListener("resize", place);
-    document.addEventListener("scroll", place, true);
+    if (!coarse) document.addEventListener("scroll", place, true);
     const radio = document.querySelector(".chassis");
     const desk = document.querySelector("#receiver-desk");
     const observer = new ResizeObserver(place);
@@ -156,7 +195,15 @@ export function Hunt({
       document.removeEventListener("scroll", place, true);
       observer?.disconnect();
     };
-  }, [station, active]);
+  }, [station, active, coarse]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)");
+    const apply = () => setCoarse(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
 
   useEffect(() => {
     setRouterPath(pathname);
@@ -173,8 +220,9 @@ export function Hunt({
     if (!active || !station) return;
     let frame = 0;
     let pending: Point | null = null;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" && event.buttons === 0) return;
+    const onPoint = (event: PointerEvent) => {
+      const pressed = event.type === "pointerdown" || event.buttons > 0;
+      if (event.pointerType !== "mouse" && !pressed) return;
       const target = event.target;
       if (
         target instanceof Element &&
@@ -194,24 +242,26 @@ export function Hunt({
         if (!pending) return;
         const next = pending;
         pending = null;
-        const near = proximityTo(next.x, next.y, spotRef.current.x, spotRef.current.y);
-        document.documentElement.dataset.hunt =
-          revealedRef.current || near >= 0.82 ? "hot" : near >= 0.4 ? "warm" : "cold";
+        const near = huntProximity(next, spotRef.current);
+        const feel = huntWarmth(near);
+        document.documentElement.dataset.hunt = revealedRef.current || feel === "hot" ? "hot" : feel;
         setPointer(next);
       });
     };
-    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerdown", onPoint);
+    window.addEventListener("pointermove", onPoint);
     return () => {
-      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onPoint);
+      window.removeEventListener("pointermove", onPoint);
       cancelAnimationFrame(frame);
     };
   }, [active, station]);
 
   const sample = pointer ?? { x: 0.5, y: station?.y ?? 0.5 };
   const hunting = glassReady && Boolean(station && pointer);
-  const proximity = hunting ? proximityTo(sample.x, sample.y, placed.x, placed.y) : 0;
+  const proximity = hunting ? huntProximity(sample, placed) : 0;
 
-  const band = warmth(proximity);
+  const band = huntWarmth(proximity);
   const frequency = station ? frequencyFor(proximity, station.ceiling) : 0;
 
   useEffect(() => {
@@ -260,9 +310,9 @@ export function Hunt({
       {station && active && glassReady && !revealed && spot ? (
         <button
           type="button"
-          className={band === "hot" ? "hidden-mark is-hot" : "hidden-mark"}
+          className={["hidden-mark", coarse ? "is-coarse" : "", band === "hot" ? "is-hot" : "", band === "warm" ? "is-warm" : ""].filter(Boolean).join(" ")}
           style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }}
-          tabIndex={band === "hot" ? 0 : -1}
+          tabIndex={coarse || band === "hot" ? 0 : -1}
           aria-label="Missing piece. Mark it to read the callsign."
           onClick={reveal}
         >

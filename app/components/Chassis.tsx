@@ -771,7 +771,7 @@ export function Chassis({
       if (quiet) return;
       if (event.target instanceof Element && event.target.closest("button, a")) return;
       const rect = glass.getBoundingClientRect();
-      const radius = event.pointerType === "touch" ? 40 : pointerDown || event.buttons > 0 ? 58 : 38;
+      const radius = event.pointerType === "touch" ? 56 : pointerDown || event.buttons > 0 ? 58 : 38;
       wipePath(event.clientX - rect.left, event.clientY - rect.top, radius);
       arm();
     };
@@ -905,7 +905,12 @@ export function Chassis({
           </div>
         </div>
       ) : null}
-      {hint ? <p className="hint">Move slowly. The signal is closer to the warm side.</p> : null}
+      {hint ? (
+        <p className="hint">
+          <span className="hint-fine">Move slowly. The signal is closer to the warm side.</span>
+          <span className="hint-coarse">Drag a finger. A small mark shows where the piece is.</span>
+        </p>
+      ) : null}
       <div className="chassis-foot">
         <button className="tune" type="button" onClick={onTuneAuto} disabled={tuneDisabled}>
           {revealed ? "Tuned" : "Tune automatically"}

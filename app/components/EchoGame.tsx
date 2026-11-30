@@ -79,10 +79,10 @@ function revealMaze(): MazeView {
         maxX = Math.max(maxX, gx);
         maxY = Math.max(maxY, gy);
         const pixel = (gy * MAZE_W + gx) * 4;
-        data[pixel] = 255;
-        data[pixel + 1] = 70;
-        data[pixel + 2] = 74;
-        data[pixel + 3] = 235;
+        data[pixel] = 196;
+        data[pixel + 1] = 52;
+        data[pixel + 2] = 56;
+        data[pixel + 3] = 118;
       }
     }
     context.putImageData(image, 0, 0);
@@ -489,7 +489,10 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       {phase === "play" ? (
         <div className="echo-guide">
           <p className="echo-home-line">find your way back home</p>
-          <p className="echo-move">WASD to move</p>
+          <p className="echo-move">
+            <span className="hint-fine">WASD to move</span>
+            <span className="hint-coarse">Drag to walk</span>
+          </p>
         </div>
       ) : null}
       {phase === "done" ? (

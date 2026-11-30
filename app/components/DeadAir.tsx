@@ -284,14 +284,18 @@ export function DeadAir() {
     if (!desk) return;
     const update = () => {
       const rect = desk.getBoundingClientRect();
-      const on = rect.top < window.innerHeight * 0.62 && rect.bottom > window.innerHeight * 0.25;
+      const vh = window.innerHeight;
+      const narrow = window.innerWidth <= 720;
+      const on = narrow
+        ? rect.bottom > 48 && rect.top < vh - 24
+        : rect.top < vh * 0.62 && rect.bottom > vh * 0.25;
       setDeskOn((current) => (current === on ? current : on));
     };
     update();
-    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("scroll", update, { passive: true, capture: true });
     window.addEventListener("resize", update);
     return () => {
-      window.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update, { capture: true });
       window.removeEventListener("resize", update);
     };
   }, [live]);

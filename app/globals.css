@@ -814,6 +814,10 @@ html[data-pointer="on"] body * {
   line-height: 1.45;
 }
 
+.hint-coarse {
+  display: none;
+}
+
 .tune {
   position: relative;
   z-index: 13;
@@ -1654,6 +1658,59 @@ html[data-calm="1"] .echo-done .home-button {
     grid-template-columns: 1fr;
     align-items: start;
   }
+
+  .receiver > main {
+    padding-bottom: 4.75rem;
+  }
+
+  .receiver-bar {
+    padding: 0.65rem 0.85rem;
+    gap: 0.45rem 0.75rem;
+  }
+
+  .home-link {
+    font-size: 0.95rem;
+  }
+
+  .matrix-start {
+    letter-spacing: 0.12em;
+    max-width: calc(100% - 1.5rem);
+  }
+
+  .hint-fine {
+    display: none;
+  }
+
+  .hint-coarse {
+    display: inline;
+  }
+
+  .hidden-mark.is-coarse {
+    z-index: 18;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--bone) 0 7px, transparent 8px),
+      radial-gradient(circle, color-mix(in srgb, var(--bone) 28%, transparent) 0 18px, transparent 19px);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bone) 55%, transparent);
+    touch-action: manipulation;
+  }
+
+  .hidden-mark.is-coarse.is-warm {
+    background: radial-gradient(circle, var(--ink) 0 5px, transparent 6px);
+    box-shadow: 0 0 0 1px var(--ink), 0 0 16px color-mix(in srgb, var(--ink) 55%, transparent);
+  }
+
+  .hidden-mark.is-coarse.is-hot {
+    width: max-content;
+    height: auto;
+    min-height: 44px;
+    border-radius: 999px;
+    background: var(--cabinet);
+    box-shadow: none;
+    color: var(--bone);
+  }
 }
 
 .chassis {
@@ -1982,6 +2039,17 @@ html[data-calm="1"] .echo-done .home-button {
   .glass { grid-row: auto; min-height: 12.25rem; }
   .meter-row { grid-template-columns: repeat(3, 1fr); }
   .socket-wrap { justify-self: center; width: 8.5rem; }
+
+  .chassis {
+    margin-top: 1.25rem;
+  }
+
+  .tape-label {
+    top: 0.4rem;
+    right: 0.45rem;
+    max-width: 9.5rem;
+    font-size: 0.68rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
