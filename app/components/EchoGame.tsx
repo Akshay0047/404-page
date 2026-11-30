@@ -40,10 +40,18 @@ function blocked(x: number, y: number) {
 }
 
 function slide(fromX: number, fromY: number, x: number, y: number) {
-  if (!blocked(x, y)) return { x, y };
-  if (!blocked(x, fromY)) return { x, y: fromY };
-  if (!blocked(fromX, y)) return { x: fromX, y };
-  return { x: fromX, y: fromY };
+  let next = { x, y };
+  if (blocked(x, y)) {
+    if (!blocked(x, fromY)) next = { x, y: fromY };
+    else if (!blocked(fromX, y)) next = { x: fromX, y };
+    else next = { x: fromX, y: fromY };
+  }
+  if (next.y < MAZE_START.y) {
+    const held = { x: next.x, y: MAZE_START.y };
+    if (!blocked(held.x, held.y)) return held;
+    return { x: fromX, y: Math.max(fromY, MAZE_START.y) };
+  }
+  return next;
 }
 
 type MazeView = {
@@ -184,7 +192,9 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
     const ctx = surface.getContext("2d");
     if (!ctx) return;
     const keys = keysRef.current;
-    const pointer = { x: 0, y: 0, down: false };
+    const pointer = { x: 0, y: 0, sx: 0, sy: 0, down: false };
+    const goal = { on: false, x: 0, y: 0 };
+    let stuck = 0;
     const player = { x: MAZE_START.x, y: MAZE_START.y, face: Math.PI / 2 };
     const pulses: Pulse[] = [];
     let travel = 0;
@@ -220,14 +230,27 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       pointer.down = true;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
+      pointer.sx = event.clientX;
+      pointer.sy = event.clientY;
       surface.setPointerCapture(event.pointerId);
     };
     const onMove = (event: PointerEvent) => {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
     };
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
+      const dragged = Math.hypot(event.clientX - pointer.sx, event.clientY - pointer.sy) > 10;
       pointer.down = false;
+      if (dragged || phaseRef.current !== "play") return;
+      const rect = surface.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      const span = Math.min(rect.width, rect.height) / 300;
+      if (span < 0.01) return;
+      goal.x = player.x + (px - rect.width / 2) / span;
+      goal.y = player.y + (py - rect.height / 2) / span;
+      goal.on = true;
+      stuck = 0;
     };
 
     surface.addEventListener("pointerdown", onDown);
@@ -255,6 +278,16 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
       if (phaseRef.current === "play" && !won) {
         let mx = 0;
         let my = 0;
+        const keyed =
+          keys.has("w") ||
+          keys.has("arrowup") ||
+          keys.has("s") ||
+          keys.has("arrowdown") ||
+          keys.has("a") ||
+          keys.has("arrowleft") ||
+          keys.has("d") ||
+          keys.has("arrowright");
+        if (keyed || pointer.down) goal.on = false;
         if (keys.has("w") || keys.has("arrowup")) my -= 1;
         if (keys.has("s") || keys.has("arrowdown")) my += 1;
         if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
@@ -262,6 +295,14 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
         if (pointer.down) {
           mx = (pointer.x - width / 2) / scale;
           my = (pointer.y - height / 2) / scale;
+        } else if (goal.on) {
+          mx = goal.x - player.x;
+          my = goal.y - player.y;
+          if (Math.hypot(mx, my) < 12) {
+            goal.on = false;
+            mx = 0;
+            my = 0;
+          }
         }
         const length = Math.hypot(mx, my);
         if (length > 0.4) {
@@ -273,6 +314,7 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
           const next = slide(player.x, player.y, player.x + mx * step, player.y + my * step);
           const moved = Math.hypot(next.x - player.x, next.y - player.y);
           if (moved > 0.05) {
+            stuck = 0;
             player.face = Math.atan2(next.y - player.y, next.x - player.x);
             player.x = next.x;
             player.y = next.y;
@@ -282,6 +324,9 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
               travel = 0;
               emit(power);
             }
+          } else if (goal.on) {
+            stuck += dt;
+            if (stuck > 0.25) goal.on = false;
           }
         }
         const home = Math.hypot(player.x - MAZE_HOUSE.x, player.y - MAZE_HOUSE.y);
@@ -484,14 +529,14 @@ export function EchoGame({ muted, onExit }: { muted: boolean; onExit: () => void
         </div>
       ) : null}
       {phase === "play" || phase === "done" ? (
-        <canvas ref={canvas} className="echo-field" aria-label="Dark corridor. WASD or the arrow keys walk. Shift is a louder step. A mark points toward home." />
+        <canvas ref={canvas} className="echo-field" aria-label="Dark corridor. WASD, the arrow keys, or a click walk. Shift is a louder step. A mark points toward home." />
       ) : null}
       {phase === "play" ? (
         <div className="echo-guide">
           <p className="echo-home-line">find your way back home</p>
           <p className="echo-move">
-            <span className="hint-fine">WASD to move</span>
-            <span className="hint-coarse">Drag to walk</span>
+            <span className="hint-fine">WASD, arrow keys, or click to move</span>
+            <span className="hint-coarse">Drag or tap to walk</span>
           </p>
         </div>
       ) : null}
