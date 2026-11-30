@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { FRAGMENTS, type Station } from "../lib/station";
+import { useSound } from "./SoundProvider";
+import { EchoGame } from "./EchoGame";
+import { primeEchoAudio } from "../lib/echo-audio";
 import {
   DETENT,
   DIAL_MAX,
@@ -90,7 +93,8 @@ export function FineTune({
   const [pointered, setPointered] = useState(false);
   const [released, setReleased] = useState(forceLock);
   const [visible, setVisible] = useState(forceLock);
-  const [pass, setPass] = useState(0);
+  const [echo, setEcho] = useState(false);
+  const { muted } = useSound();
 
   const locked = isLocked(mhz);
   const engaged = down || over || (keyed && !pointered);
@@ -252,7 +256,7 @@ export function FineTune({
           ))}
         </p>
           <p className={visible ? "transmission is-live" : "transmission is-resolving"} aria-hidden="true">
-            {visible ? <ResolveLine key={pass} text={fragment} /> : null}
+            {visible ? <ResolveLine text={fragment} /> : null}
           </p>
         </div>
         <div className="dial-after">
@@ -267,7 +271,14 @@ export function FineTune({
             <div className="final">
               <p className="is-arriving">That was the last thing on this frequency.</p>
               <div className="final-row">
-                <button type="button" className="home-button" onClick={() => setPass((current) => current + 1)}>
+                <button
+                  type="button"
+                  className="home-button"
+                  onClick={() => {
+                    primeEchoAudio(muted);
+                    setEcho(true);
+                  }}
+                >
                   Go ahead
                 </button>
                 <Link className="home-button" href="/">
@@ -281,6 +292,7 @@ export function FineTune({
           {visible ? `Locked at 40.4 megahertz. ${fragment}` : ""}
         </p>
       </div>
+      {echo ? <EchoGame muted={muted} onExit={() => setEcho(false)} /> : null}
     </div>
   );
 }
